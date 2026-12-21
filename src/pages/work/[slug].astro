@@ -1,0 +1,185 @@
+---
+import Base from '../../layouts/Base.astro';
+import SlideRail from '../../components/SlideRail';
+import DepthScene from '../../components/DepthScene';
+import GlassBridge from '../../components/worlds/GlassBridge';
+import TraceDemo from '../../components/worlds/TraceDemo';
+import { InsightCashRiver, PeerTraceCompareChart } from '../../components/worlds/DataVisuals';
+import { SeaGateSimulator } from '../../components/worlds/Primitives';
+import { works, cases, decks } from '../../data/site';
+
+export function getStaticPaths() {
+  const slug: Record<string, string> = { peertrace: 'peertrace', insightflow: 'insightflow', industry: 'industry-research', sea: 'sea-scout' };
+  return works.map((w) => ({ params: { slug: slug[w.id] }, props: { id: w.id } }));
+}
+const { id } = Astro.props;
+const i = works.findIndex((w) => w.id === id);
+const work = works[i];
+const next = works[(i + 1) % works.length];
+const c = cases[id];
+const external = work.links.filter((l) => l.href.startsWith('http'));
+const clips = [
+  ['overview', '经营总览：资金河与钻取'], ['profit', '利润为什么变了'], ['decision', '概率决策实验室'], ['markets', '全球市场'],
+  ['pricing', '定价实验室'], ['quality', '数据与指标信任中心'], ['assistant', '问答助手'],
+];
+const nextHref = next.links[0].href;
+const isCnTitle = id === 'industry';
+---
+<Base title={`${work.name}｜赵林涛`} description={work.line}>
+  <section class="relative flex min-h-[74vh] items-end overflow-hidden bg-void text-fg">
+    <DepthScene client:load day={`/media/scene/${work.scene}-hd.webp`} depth={`/media/scene/${work.scene}-depth.webp`} aspect={2560 / 1441} focus={[0.5, 0.5]} clouds intro />
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(9_14_24/0.4)_0%,rgb(9_14_24/0.68)_55%,#090e18_100%)]"></div>
+    <div class="shell relative pb-14 pt-32">
+      <a href={`/index.html#${id}`} class="ruled text-[0.86rem] text-fg/78 hover:text-ice">← 返回空间地图 · {work.name}</a>
+      <p class="t-meta mt-7 text-ice">{work.kind}</p>
+      <h1 class={`${isCnTitle ? 't-cn-display text-[clamp(2.4rem,4.8vw,4.5rem)]' : 't-display text-[clamp(2.8rem,5.2vw,5rem)]'} metal-text mt-2`}>{work.name}</h1>
+      <p class="t-lead mt-4 max-w-[32em] text-[clamp(1.1rem,1.6vw,1.38rem)] text-fg/92">{work.line}</p>
+      {external.length > 0 && (
+        <div class="mt-7 flex flex-wrap gap-3">
+          {external.map((l) => (
+            <a href={l.href} class="btn btn-cyan" target="_blank" rel="noopener noreferrer">
+              在 {l.label} 查看源码 <span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="bg-void py-16">
+    <div class="shell space-y-8">
+      <p class="t-lead max-w-[38em] text-[clamp(1.15rem,1.7vw,1.42rem)] text-fg/95">{c.lead}</p>
+      <ol class="grid gap-4 md:grid-cols-3">
+        {[
+          ['01 · PROBLEM', '问题', work.question],
+          ['02 · APPROACH', '做法', work.did],
+          ['03 · EVIDENCE', '结果', work.result],
+        ].map(([code, label, text]) => (
+          <li class="bento-card glow-edge p-6">
+            <span class="t-meta text-[0.65rem] text-ice">{code}</span>
+            <p class="mt-1 font-serif text-[1.08rem] text-lamp">{label}</p>
+            <p class="t-body mt-3 text-[0.92rem] text-fg/82">{text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {id === 'peertrace' && (
+    <section class="border-t border-fg/8 bg-deep py-14">
+      <div class="shell space-y-8">
+        <div>
+          <p class="t-meta mb-4 text-ice">LIVE AUDIT SANDBOX · 实时核对台</p>
+          <div class="glass-screen border-beam p-6">
+            <TraceDemo client:visible active={true} />
+          </div>
+        </div>
+        <PeerTraceCompareChart client:visible />
+      </div>
+    </section>
+  )}
+
+  {id === 'sea' && (
+    <section class="border-t border-fg/8 bg-deep py-14">
+      <div class="shell max-w-[54rem]">
+        <p class="t-meta mb-4 text-ice">INTERACTIVE STAGE GATE SIMULATOR</p>
+        <div class="glass-screen border-beam overflow-hidden">
+          <SeaGateSimulator client:visible active={true} />
+        </div>
+      </div>
+    </section>
+  )}
+
+  {id === 'industry' ? (
+    <section class="border-y border-fg/8 bg-deep py-16" aria-label="全部页面">
+      <div class="shell"><SlideRail client:visible decks={decks.map((d) => ({ id: d.id, name: d.name, slides: d.slides }))} /></div>
+    </section>
+  ) : id === 'insightflow' ? (
+    <section class="border-y border-fg/8 bg-deep py-16 text-white" aria-label="产品演示与沙盘">
+      <div class="shell space-y-14">
+        <div>
+          <p class="t-meta text-ice">INTERACTIVE CASH RIVER &amp; PROFIT SANDBOX</p>
+          <h2 class="t-cn-display mt-2 text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">资金河下钻与利润桥沙盘</h2>
+          <div class="mt-6 space-y-6">
+            <InsightCashRiver client:visible />
+            <div class="max-w-[48rem]">
+              <GlassBridge client:visible />
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="t-meta text-ice">PRODUCT CAPTURES</p>
+          <h2 class="t-cn-display mt-2 text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">七段产品录屏</h2>
+          <p class="mt-2.5 max-w-[34em] text-[0.92rem] text-fg/68">录自本地运行的应用，使用可复现的模拟数据。鼠标移上去播放。</p>
+          <div class="mt-8 grid gap-6 md:grid-cols-2">
+            {clips.map(([k, label], idx) => (
+              <figure>
+                <div class="frame" data-cursor="悬停播放">
+                  <video class="hover-play aspect-video w-full" src={`/media/insightflow/video/${k}.mp4`} poster={`/media/insightflow/video/${k}.webp`} muted loop playsinline preload="none" aria-label={label}></video>
+                </div>
+                <figcaption class="mt-2.5 flex gap-3 text-[0.86rem] text-fg/74"><span class="t-num text-ice">0{idx + 1}</span>{label}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  ) : (
+    <section class="border-y border-fg/8 bg-deep py-16" aria-label="软件画面">
+      <div class="shell grid gap-8 md:grid-cols-2">
+        {work.media.map((m, idx) => (
+          <figure class={idx === 0 ? 'md:col-span-2' : ''}>
+            <div class="frame">
+              <div class="frame-bar"><i /><i /><i /><span class="t-meta">{work.frameTitle}</span></div>
+              <img src={m.src} alt={m.alt} width={m.w} height={m.h} loading="lazy" decoding="async" class="w-full bg-[#0a101b]" />
+            </div>
+            <figcaption class="mt-3 flex gap-3 text-[0.86rem] text-fg/75"><span class="t-num text-ice">Fig. 0{idx + 1}</span>{m.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="bg-void py-16">
+    <div class="shell space-y-12">
+      {c.sections.map((s) => (
+        <div class="border-t border-fg/8 pt-10 first:border-t-0 first:pt-0">
+          <h2 class="font-serif text-[1.35rem] tracking-[0.08em] text-white">{s.heading}</h2>
+          <div class="mt-5">
+            {s.body && <p class="t-body max-w-[44em] text-[0.95rem] text-fg/82">{s.body}</p>}
+            {s.list && (
+              <dl class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                {s.list.map((li) => (
+                  <div class="bento-card glow-edge p-5">
+                    <dt class="flex items-center gap-2 font-serif text-[1.02rem] text-white"><span class="h-1.5 w-1.5 rounded-full bg-ice" />{li.term}</dt>
+                    <dd class="t-body mt-2 text-[0.86rem] text-fg/74">{li.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        </div>
+      ))}
+      <p class="source-note max-w-[44em] pt-2">{work.boundary}</p>
+    </div>
+  </section>
+
+  <a href={nextHref} class="group relative block overflow-hidden border-t border-fg/10 bg-deep text-white" data-cursor="继续浏览">
+    <img src={`/media/scene/${next.scene}-hd.webp`} alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-42 transition-transform duration-[1.5s] ease-[var(--ease-out-quart)] group-hover:scale-105" />
+    <div class="absolute inset-0 bg-[linear-gradient(90deg,rgb(9_14_24/0.86),rgb(9_14_24/0.46))]"></div>
+    <div class="shell relative py-20">
+      <p class="t-meta text-ice">NEXT CASE</p>
+      <p class={`${next.id === 'industry' ? 't-cn-display text-[clamp(2.1rem,4vw,3.6rem)]' : 't-display text-[clamp(2.4rem,4.4vw,4rem)]'} metal-text mt-2`}>{next.name}</p>
+      <p class="t-lead mt-2.5 max-w-[30em] text-[1.02rem] text-fg/84">{next.line}</p>
+    </div>
+  </a>
+
+  <script>
+    document.querySelectorAll<HTMLVideoElement>('video.hover-play').forEach((v) => {
+      const box = v.closest('figure')!;
+      box.addEventListener('pointerenter', () => v.play().catch(() => {}));
+      box.addEventListener('pointerleave', () => v.pause());
+      v.addEventListener('focus', () => v.play().catch(() => {}));
+    });
+  </script>
+</Base>

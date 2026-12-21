@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import { research } from '../data/site';
+import DepthScene from '../components/DepthScene';
+import ResearchLab from '../components/worlds/ResearchLab';
+---
+<Base title="研究｜赵林涛" description="三篇在审论文的研究议题与方法：技术与劳动市场、能源政策与企业行为、经济模型与情景推演。">
+  <section class="relative flex min-h-[76vh] items-end overflow-hidden bg-void text-fg">
+    <DepthScene client:load day="/media/scene/canyon-hd.webp" depth="/media/scene/canyon-depth.webp" aspect={2560 / 1441} focus={[0.5, 0.55]} intro />
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(9_14_24/0.4)_0%,rgb(9_14_24/0.68)_55%,#090e18_100%)]"></div>
+    <div class="shell relative pb-14 pt-32">
+      <a href="/index.html#research" class="ruled text-[0.86rem] text-fg/78 hover:text-ice">← 返回空间地图 · 峡谷</a>
+      <p class="t-meta mt-7 text-ice">RESEARCH · 01</p>
+      <h1 class="t-cn-display metal-text mt-2 text-[clamp(2.6rem,6vw,5.4rem)]">问题，先于答案。</h1>
+      <p class="t-lead mt-4 max-w-[32em] text-[clamp(1.1rem,1.6vw,1.38rem)] text-fg/92">关注技术、制度与微观行为如何连接，也检查一个解释成立所需要的条件。</p>
+      <p class="t-body mt-4 max-w-[38em] text-[0.92rem] text-fg/70">{research.status}</p>
+    </div>
+  </section>
+
+  <section class="border-y border-fg/8 bg-deep py-16">
+    <div class="shell">
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <p class="t-meta text-ice">INTERACTIVE METHODOLOGY CONSOLE</p>
+        <span class="mono text-[0.72rem] text-dim">方法机理交互示意 · 不含未发表实证结果</span>
+      </div>
+      <div class="glass-screen border-beam overflow-hidden">
+        <ResearchLab client:visible />
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-void py-16">
+    <div class="shell grid gap-5 lg:grid-cols-3">
+      {research.topics.map((t, i) => (
+        <article class="bento-card glow-edge flex flex-col justify-between p-6" id={t.id}>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="t-num text-[2.1rem] text-lamp">0{i + 1}</span>
+              <span class="t-meta text-ice">{t.area}</span>
+            </div>
+            <h2 class="mt-2 font-serif text-[1.35rem] leading-[1.38] text-white">{t.question}</h2>
+            <p class="t-body mt-4 text-[0.92rem] text-fg/80">{t.body}</p>
+          </div>
+          <ul class="mt-6 flex flex-wrap gap-1.5 border-t border-fg/10 pt-4" aria-label="使用的数据与方法">
+            {t.methods.map((m) => <li class="mono rounded-md border border-ice/22 bg-ice/[0.07] px-2.5 py-0.5 text-[0.72rem] text-ice">{m}</li>)}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="border-t border-fg/8 bg-deep py-16" aria-labelledby="path-heading">
+    <div class="shell">
+      <p class="t-meta text-ice">FALSIFIABLE WORKFLOW</p>
+      <h2 id="path-heading" class="t-cn-display mt-2 text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">让问题可以被反驳</h2>
+      <p class="t-body mt-3 max-w-[38em] text-[0.95rem] text-fg/75">先把现象变成能被检验的问题，再检查数据能否承载它。AI 帮我加快检索、整理和编码，来源核验与研究判断由我负责。</p>
+      <ol class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {research.path.map((p, i) => (
+          <li class="bento-card glow-edge flex flex-col justify-between p-5">
+            <span class="t-num text-[1.9rem] text-ice">0{i + 1}</span>
+            <div class="mt-4">
+              <p class="font-serif text-[1.08rem] text-white">{p.step}</p>
+              <p class="mt-1.5 text-[0.84rem] leading-[1.6] text-dim">{p.note}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,276 @@
+---
+import '../styles/global.css';
+import { nav, person, works } from '../data/site';
+import CommandPalette from '../components/CommandPalette';
+import ExecutiveDossier from '../components/ExecutiveDossier';
+import Cursor from '../components/Cursor';
+
+interface Props { title: string; description?: string; immersive?: boolean }
+const { title, immersive = false, description = '赵林涛的个人主站：行业与政策研究、可追溯的分析工具，以及三篇在审论文的议题与方法。' } = Astro.props;
+const currentPath = Astro.url.pathname;
+const destinations = [
+  { label: '书房 · 首页指挥舱', hint: '中枢视角', href: '/index.html' },
+  ...works.map((w) => ({ label: w.name, hint: w.kind, href: w.links[0].href })),
+  { label: '研究议题与方法', hint: '三篇 SSCI 一区在审', href: '/research.html' },
+  { label: '利润护栏沙盘', hint: 'InsightFlow 互动利润桥', href: '/index.html#insightflow' },
+  { label: '关于我、能力雷达与履历', hint: '书房下方', href: '/index.html#about' },
+  { label: 'GitHub · zhao-yushen', hint: '开源仓库', href: person.github },
+];
+---
+<!doctype html>
+<html lang="zh-CN" class={immersive ? 'immersive' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090e18" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/media/scene/studio-day.webp" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/media/scene/studio-day-hd.webp" as="image" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[130] focus:rounded focus:bg-panel focus:px-4 focus:py-2">跳到正文</a>
+
+    <!-- 2px Laser Scroll Progress Bar -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[2px] bg-transparent">
+      <div id="scroll-laser" class="h-full origin-left scale-x-0 bg-gradient-to-r from-ice via-[#9ce9f7] to-lamp shadow-[0_0_12px_var(--color-ice)] transition-transform duration-100"></div>
+    </div>
+
+    <header id="site-header" class="site-header fixed inset-x-0 top-0 z-50">
+      <div class="shell flex h-[4.25rem] items-center justify-between gap-3">
+        <a href="/index.html" class="group flex items-center gap-3">
+          <span class="t-cn-display grid h-8 w-8 place-items-center rounded-full border border-fg/25 bg-void/40 text-[0.88rem] backdrop-blur-md transition group-hover:border-ice group-hover:text-ice">涛</span>
+          <span class="t-cn-sub hidden text-[1.02rem] tracking-[0.22em] sm:inline">{person.name}</span>
+        </a>
+
+        {immersive ? (
+          <button
+            type="button"
+            id="world-status"
+            data-toggle-overview
+            class="status-pill hidden items-center gap-2.5 rounded-full px-4 py-1.5 transition hover:border-ice/55 sm:inline-flex"
+            aria-label="打开 3D 空间全景总览（快捷键 M）"
+          >
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-ice shadow-[0_0_10px_var(--color-ice)]"></span>
+            <span id="world-status-code" class="t-meta text-ice">03 / 06</span>
+            <span class="h-3 w-px bg-fg/15"></span>
+            <span id="world-status-name" class="text-[0.8rem] tracking-[0.14em] text-fg/90">书房 · 云端中枢</span>
+            <span class="h-3 w-px bg-fg/15"></span>
+            <span class="mono text-[0.65rem] text-lamp">全景 M</span>
+          </button>
+        ) : (
+          <nav aria-label="主导航" class="nav-pill flex items-center gap-1 rounded-full p-1">
+            <a href="/index.html" class="nav-link whitespace-nowrap rounded-full px-3 py-1.5 text-[0.86rem]">地图</a>
+            {nav.map((n) => {
+              const active =
+                (n.label === '研究' && currentPath.startsWith('/research')) ||
+                (n.label === '作品' && currentPath.startsWith('/work/'));
+              return (
+                <a
+                  href={n.href}
+                  aria-current={active ? 'page' : undefined}
+                  class={`nav-link whitespace-nowrap rounded-full px-3 py-1.5 text-[0.86rem] ${active ? 'is-active' : ''}`}
+                >
+                  {n.label}
+                </a>
+              );
+            })}
+          </nav>
+        )}
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          {immersive && (
+            <button
+              type="button"
+              data-toggle-overview
+              class="hdr-btn inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.76rem] text-fg/82 sm:hidden"
+              aria-label="打开全景总览"
+            >
+              全景
+            </button>
+          )}
+          <button
+            type="button"
+            id="sfx-toggle-btn"
+            class="hdr-btn inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.76rem] text-fg/75"
+            aria-pressed="false"
+            aria-label="切换精密微音效"
+          >
+            <span id="sfx-dot" class="h-1.5 w-1.5 rounded-full bg-fg/30 transition"></span>
+            <span class="hidden md:inline">声效</span>
+          </button>
+          <button
+            type="button"
+            data-open-dossier
+            class="hdr-btn hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.76rem] tracking-[0.06em] text-lamp/92 md:inline-flex"
+            aria-label="打开一页纸高管档案（支持复制 Markdown / 导出 PDF）"
+          >
+            档案 PDF
+          </button>
+          {immersive && (
+            <a href="/index.html#about" class="hdr-btn hidden rounded-full px-3 py-1.5 text-[0.78rem] tracking-[0.08em] text-fg/82 lg:inline-flex">关于我</a>
+          )}
+          <button type="button" data-open-palette class="palette-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.78rem]" aria-label="索引、答辩与终端（Ctrl K）">
+            <span class="hidden sm:inline">终端</span>
+            <kbd class="mono rounded px-1.5 py-0.5 text-[0.66rem]">⌘K</kbd>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    {!immersive && <footer class="relative overflow-hidden border-t border-fg/10 bg-void">
+      <div class="shell relative pt-24 pb-10">
+        <div class="grid gap-10 md:grid-cols-[1fr_auto] md:items-end">
+          <p class="t-cn-display text-[clamp(2rem,3.6vw,3.1rem)] leading-snug text-fg">有值得一起研究的问题，<br />欢迎来找我。</p>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a class="btn btn-cyan" href={`mailto:${person.email}`}>{person.email} <span class="arrow" aria-hidden="true">↗</span></a>
+            <button type="button" data-open-dossier class="btn btn-glass">一页纸档案 PDF</button>
+            <a class="btn btn-lamp" href={person.github} target="_blank" rel="noopener noreferrer">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <p aria-hidden="true" id="footer-name" class="footer-name mt-14 select-none whitespace-nowrap t-signature py-3 text-[15vw] leading-[0.9] md:text-[clamp(5.6rem,13.5vw,12.5rem)]">Lin Tao Zhao</p>
+        <div class="mt-8 flex flex-wrap justify-between gap-4 border-t border-fg/10 pt-6 text-[0.8rem] text-dim">
+          <span>© 2026 {person.name}</span>
+          <span>景观插画由 AI 生成；作品截图均注明数据性质</span>
+          <a href="#main" class="ruled">回到顶部</a>
+        </div>
+      </div>
+    </footer>}
+    <CommandPalette client:idle items={destinations} />
+    <ExecutiveDossier client:idle />
+    <Cursor client:idle />
+    <style>
+      .site-header {
+        color: var(--color-fg);
+        border-bottom: 1px solid transparent;
+        transition: background-color 0.35s, border-color 0.35s, backdrop-filter 0.35s, transform 0.45s var(--ease-out-quart);
+      }
+      .site-header.is-solid {
+        background: rgb(9 14 24 / 0.8);
+        border-bottom-color: rgb(79 209 232 / 0.14);
+        backdrop-filter: blur(18px) saturate(1.35);
+        -webkit-backdrop-filter: blur(18px) saturate(1.35);
+      }
+      .site-header.is-solid .nav-pill,
+      .site-header.is-solid .status-pill {
+        background: rgb(14 22 38 / 0.82);
+        border-color: rgb(79 209 232 / 0.24);
+      }
+      .site-header.is-hidden { transform: translateY(-110%); }
+      .nav-pill, .status-pill {
+        background: rgb(9 14 24 / 0.52);
+        border: 1px solid rgb(241 245 249 / 0.14);
+        backdrop-filter: blur(16px) saturate(1.3);
+        -webkit-backdrop-filter: blur(16px) saturate(1.3);
+        transition: background-color 0.3s, border-color 0.3s;
+      }
+      .nav-link { transition: background-color 0.25s, color 0.25s; }
+      .nav-link:hover { background: rgb(241 245 249 / 0.1); color: #fff; }
+      .nav-link.is-active { background: rgb(79 209 232 / 0.16); color: var(--color-ice); }
+      .hdr-btn {
+        border: 1px solid rgb(241 245 249 / 0.15);
+        background: rgb(9 14 24 / 0.5);
+        backdrop-filter: blur(14px);
+        transition: border-color 0.25s, background-color 0.25s, color 0.25s;
+      }
+      .hdr-btn:hover { border-color: rgb(79 209 232 / 0.55); background: rgb(16 26 44 / 0.78); color: #fff; }
+      .hdr-btn.is-on { border-color: rgb(79 209 232 / 0.65); color: var(--color-ice); }
+      .palette-btn {
+        border: 1px solid rgb(79 209 232 / 0.24);
+        background: rgb(9 14 24 / 0.58);
+        backdrop-filter: blur(14px);
+        transition: border-color 0.25s, background-color 0.25s;
+      }
+      .palette-btn:hover { border-color: var(--color-ice); background: rgb(16 26 44 / 0.82); }
+      .palette-btn kbd { background: rgb(79 209 232 / 0.14); color: var(--color-ice); }
+      .footer-name {
+        color: transparent; -webkit-text-stroke: 1px rgb(79 209 232 / 0.22);
+        background: url('/media/scene/aurora-hd.webp') var(--fx, 50%) var(--fy, 40%) / 140% auto no-repeat;
+        -webkit-background-clip: text; background-clip: text;
+      }
+    </style>
+    <script>
+      import Lenis from 'lenis';
+      import { isSfxEnabled, toggleSfx } from '../lib/sfx';
+
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isImmersive = document.documentElement.classList.contains('immersive');
+      if (!reduce && !isImmersive) {
+        const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, anchors: { offset: -72 } });
+        (window as any).__lenis = lenis;
+        const raf = (t: number) => { lenis.raf(t); requestAnimationFrame(raf); };
+        requestAnimationFrame(raf);
+      }
+
+      const header = document.getElementById('site-header')!;
+      const laser = document.getElementById('scroll-laser');
+      let last = 0;
+      const onScroll = () => {
+        const y = window.scrollY;
+        header.classList.toggle('is-solid', y > 40);
+        if (!isImmersive) {
+          header.classList.toggle('is-hidden', y > last + 2 && y > 600);
+          if (y < last - 2) header.classList.remove('is-hidden');
+          const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+          if (laser) laser.style.transform = `scaleX(${Math.min(1, y / max)})`;
+        }
+        last = y;
+      };
+      addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // SFX toggle sync
+      const sfxBtn = document.getElementById('sfx-toggle-btn');
+      const sfxDot = document.getElementById('sfx-dot');
+      const syncSfx = (on: boolean) => {
+        sfxBtn?.classList.toggle('is-on', on);
+        sfxBtn?.setAttribute('aria-pressed', String(on));
+        if (sfxDot) {
+          sfxDot.style.backgroundColor = on ? 'var(--color-ice)' : 'rgb(241 245 249 / 0.3)';
+          sfxDot.style.boxShadow = on ? '0 0 10px var(--color-ice)' : 'none';
+        }
+      };
+      syncSfx(isSfxEnabled());
+      sfxBtn?.addEventListener('click', () => syncSfx(toggleSfx()));
+      window.addEventListener('sfx-changed', (e) => syncSfx(Boolean((e as CustomEvent<boolean>).detail)));
+
+      // Overview trigger delegation
+      document.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement | null)?.closest('[data-toggle-overview]')) {
+          window.dispatchEvent(new CustomEvent('toggle-overview'));
+        }
+      });
+
+      // Delegated pointer tracker for .glow-edge spotlight cards & magnetic buttons
+      if (matchMedia('(pointer: fine)').matches && !reduce) {
+        document.addEventListener('pointermove', (e) => {
+          const card = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glow-edge');
+          if (card) {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            card.style.setProperty('--my', `${e.clientY - r.top}px`);
+          }
+        }, { passive: true });
+
+        document.querySelectorAll<HTMLElement>('.btn').forEach((b) => {
+          b.addEventListener('pointermove', (e) => {
+            const r = b.getBoundingClientRect();
+            b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.16}px, ${(e.clientY - r.top - r.height / 2) * 0.22}px)`;
+          });
+          b.addEventListener('pointerleave', () => { b.style.transform = ''; });
+          b.style.transition += ', transform 0.35s cubic-bezier(.25,1,.5,1)';
+        });
+
+        const fn = document.getElementById('footer-name');
+        fn?.parentElement?.addEventListener('pointermove', (e) => {
+          const r = fn.getBoundingClientRect();
+          fn.style.setProperty('--fx', `${((e.clientX - r.left) / r.width) * 100}%`);
+          fn.style.setProperty('--fy', `${((e.clientY - r.top) / r.height) * 100}%`);
+        });
+      }
+    </script>
+  </body>
+</html>
