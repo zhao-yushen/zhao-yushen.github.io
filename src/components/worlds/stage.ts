@@ -279,6 +279,10 @@ export class Stage {
   private seen = 0;
   private onMove: (e: PointerEvent) => void;
   ready: Promise<void>;
+  /** called when a station can be drawn */
+  onLoad?: (i: number) => void;
+  private asked: (Promise<void> | undefined)[] = [];
+  private gone = false;
 
   constructor(private canvas: HTMLCanvasElement, private scenes: Scene[], first = 0, private aspect = 2560 / 1441) {
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -297,11 +301,19 @@ export class Stage {
     const order = scenes.map((_, i) => i).sort((x, y) => Math.abs(x - first) - Math.abs(y - first) || x - y);
     const idle = () => new Promise<void>((ok) => { const w = window as any; w.requestIdleCallback ? w.requestIdleCallback(() => ok(), { timeout: 2500 }) : setTimeout(ok, 600); });
     // First the station on screen, then the wipe and the neighbours, then the rest once the page is idle.
-    const station = (i: number) => Promise.all([this.build(stationShader(scenes[i].atmo)).then((p) => { this.programs[i] = p; }), this.load(i)]);
-    this.ready = station(order[0]).then(() => {
+    // Whoever goes to a station earlier than that asks for it with need().
+    this.ready = this.need(order[0]).then(() => {
       this.build(BASE_GLSL + WIPE_GLSL).then((p) => { this.wipe = p; }).catch(() => {});
-      order.slice(1).reduce((p, i) => p.then(idle).then(() => station(i)).then(() => {}, () => {}), Promise.resolve() as Promise<void>);
+      order.slice(1).reduce((p, i) => p.then(idle).then(() => this.need(i)).catch(() => {}), Promise.resolve() as Promise<void>);
     });
+  }
+
+  /** Fetch a station now. Asking twice fetches once; after a failure it may be asked for again. */
+  need(i: number): Promise<void> {
+    return (this.asked[i] ??= Promise.all([
+      this.programs[i] ?? this.build(stationShader(this.scenes[i].atmo)).then((p) => { this.programs[i] = p; }),
+      this.load(i),
+    ]).then(() => { if (!this.gone) this.onLoad?.(i); }, (e) => { this.asked[i] = undefined; throw e; }));
   }
 
   private async build(frag: string): Promise<Program> {
@@ -314,6 +326,7 @@ export class Stage {
   }
 
   destroy() {
+    this.gone = true;
     removeEventListener('pointermove', this.onMove);
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
@@ -345,7 +358,16 @@ export class Stage {
 
   private async load(i: number) {
     const s = this.scenes[i];
-    const [a, b, d, p] = await Promise.all([s.day, s.night, s.depth, s.parallax].map((x) => (x ? loadBitmap(x) : null)));
+    // a dropped connection is not the end: try again after 1.5, 3, 6 and 12 seconds
+    const fetched = async (src: string, n = 0): Promise<TexImageSource> => {
+      try { return await loadBitmap(src); } catch (e) {
+        if (n > 3 || this.gone) throw e;
+        await new Promise((ok) => setTimeout(ok, 1500 * 2 ** n));
+        return fetched(src, n + 1);
+      }
+    };
+    const [a, b, d, p] = await Promise.all([s.day, s.night, s.depth, s.parallax].map((x) => (x ? fetched(x) : null)));
+    if (this.gone) return;
     const gl = this.gl;
     const make = (im: TexImageSource) => {
       const t = gl.createTexture()!;

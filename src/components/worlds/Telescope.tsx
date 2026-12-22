@@ -23,11 +23,9 @@ function onTerrace() {
     aspect = innerWidth / innerHeight;
   let sx = aspect > image ? 1 : aspect / image,
     sy = aspect > image ? image / aspect : 1;
-  // without WebGL the photograph is a plain picture that covers the page
-  if (!scene.drawn) return [((0.699 - (1 - sx) * 0.76) / sx) * innerWidth, ((0.452 - (1 - sy) * 0.5) / sy) * innerHeight] as const;
   sx *= 0.94;
   sy *= 0.94;
-  // the same movement the stage applies to a point at this depth
+  // the same movement the stage applies to a point at this depth (none while the still picture is up)
   const d = 0.533, // from studio-parallax
     k = 1 + scene.push * (0.1 + 0.52 * d),
     x = 0.76 + (0.699 - scene.mx * (d - 0.25) * 0.022 - 0.76) * k,

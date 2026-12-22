@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { motion } from 'motion/react';
 import Lenis from 'lenis';
 import { Stage, type Scene } from './stage';
+import { Still } from './Still';
 import { afterPaint } from '../../lib/gl';
 import { HomeWorld } from './content';
 import { InsightStory } from './InsightStory';
@@ -87,6 +88,7 @@ export default function Worlds() {
   const dockButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const [cur, setCur] = useState(HOME);
   const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState<Record<number, boolean>>({});
   const [webgl, setWebgl] = useState(true);
   const [moving, setMoving] = useState(false);
   const [reading, setReading] = useState(false);
@@ -197,10 +199,13 @@ export default function Worlds() {
     if (location.hash === '#about') pendingAbout.current = true;
 
     let stage: Stage | null = null;
-    let gone = false;
+    let gone = false,
+      drawing = false,
+      dead = false;
     const still = () => {
       if (gone) return;
       sceneState.drawn = false;
+      dead = true;
       setWebgl(false);
       setReady(true);
     };
@@ -209,7 +214,12 @@ export default function Worlds() {
       if (gone) return;
       try {
         stage = new Stage(canvas.current!, WORLDS.map((w) => w.scene), first);
-        stage.ready.then(() => !gone && setReady(true), still);
+        stage.onLoad = (i) => setLoaded((l) => ({ ...l, [i]: true }));
+        stage.ready.then(() => {
+          if (gone) return;
+          drawing = true;
+          setReady(true);
+        }, still);
       } catch {
         still();
       }
@@ -252,9 +262,12 @@ export default function Worlds() {
       }
 
       const intro = reduce ? 0 : Math.pow(Math.max(0, 1 - (now - t0) / 2400), 3) * 0.42;
-      sceneState.push = intro;
-      sceneState.mx = reduce ? 0 : (stage?.pointer.sx ?? 0);
-      sceneState.my = reduce ? 0 : (stage?.pointer.sy ?? 0);
+      // A station someone goes to is fetched before the others; until it is there a still picture stands in for it.
+      if (stage && !dead && !stage.isLoaded(b)) stage.need(b).catch(() => {});
+      const live = drawing && !dead && !!stage?.isLoaded(c);
+      sceneState.push = live ? intro : 0;
+      sceneState.mx = reduce || !live ? 0 : (stage?.pointer.sx ?? 0);
+      sceneState.my = reduce || !live ? 0 : (stage?.pointer.sy ?? 0);
       const dt = Math.min(0.1, (now - before) / 1000);
       before = now;
       for (const i of a === b ? [a] : [a, b]) {
@@ -590,17 +603,9 @@ export default function Worlds() {
       <canvas
         ref={canvas}
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 h-full w-full ${ready ? 'opacity-100' : 'opacity-0'}`}
       />
-      {!ready && (
-        <img
-          src={WORLDS[cur].scene.day}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{ objectPosition: `${WORLDS[cur].scene.focus[0] * 100}% 50%` }}
-        />
-      )}
-      {!webgl && <img src={WORLDS[cur].scene.day} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${WORLDS[cur].scene.focus[0] * 100}% 50%` }} />}
+      <Still key={cur} scene={WORLDS[cur].scene} on={!webgl || !ready || !loaded[cur]} late={ready} />
 
       <div ref={shade} className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(9_14_24/0.76)_0%,rgb(9_14_24/0.32)_44%,rgb(9_14_24/0.08)_72%),linear-gradient(0deg,rgb(9_14_24/0.74)_0%,transparent_36%),linear-gradient(180deg,rgb(9_14_24/0.46)_0%,transparent_18%)]" />
       <div ref={veil} className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(9_14_24/0.94),rgb(9_14_24/0.68))] opacity-0" />
