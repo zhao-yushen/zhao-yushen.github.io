@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { research } from '../../data/site';
 import { sfx } from '../../lib/sfx';
 
 type ArtifactNode = {
   id: string;
-  code: string;
   name: string;
   sector: '产品工程' | '行业与学术';
   kpi: string;
@@ -17,18 +17,16 @@ type ArtifactNode = {
 const ARTIFACTS: ArtifactNode[] = [
   {
     id: 'peertrace',
-    code: 'SYS-01',
     name: 'PeerTrace',
     sector: '产品工程',
     kpi: '96.4%',
     kpiLabel: 'A 股留出年报读取准确率',
-    summary: '全离线同业对标引擎：90 项指标自动抽取、36/36 三表勾稽、点击数字直追年报原页红圈。',
-    tags: ['0 AI 联网', 'Excel 真实公式', '原页锚定'],
+    summary: '全离线同业对标引擎：90 项指标自动抽取、三表勾稽、点任一数字就能打开年报原页。',
+    tags: ['不用 AI、不联网', 'Excel 真实公式', '追到原页'],
     thumb: '/media/peertrace/report.webp',
   },
   {
     id: 'insightflow',
-    code: 'SYS-02',
     name: 'InsightFlow',
     sector: '产品工程',
     kpi: '106万行',
@@ -39,35 +37,32 @@ const ARTIFACTS: ArtifactNode[] = [
   },
   {
     id: 'industry',
-    code: 'RES-02',
     name: '钨·钼产业链研究',
     sector: '行业与学术',
     kpi: '2 × 14页',
-    kpiLabel: '全链条可核验行业深度 PPT',
-    summary: '围绕资源管控、中日贸易博弈、价格墙与高端靶材替代搭建四维框架，逐页写明信源与公式。',
-    tags: ['USGS/海关', '公式口径闭环', '3D 展陈'],
+    kpiLabel: '两份产业链研究 PPT',
+    summary: '围绕资源管控、中日贸易博弈、价格墙与高端靶材替代搭建四维框架，逐页写明数据出处与估算公式。',
+    tags: ['USGS、海关等公开来源', '估算附公式', '可逐页翻阅'],
     thumb: '/media/slides/tungsten-03.webp',
   },
   {
     id: 'sea',
-    code: 'SYS-03',
     name: 'SEA Scout',
     sector: '产品工程',
     kpi: '3 道闸门',
     kpiLabel: '离线受控选品与资金审批流',
-    summary: 'SHA-256 原始快照、批量导入原子回滚、平台费率差异人工审批，先控风险再投资金。',
-    tags: ['SHA-256 快照', '原子回滚', '人工闸门'],
+    summary: '原始文件留只读快照，导入任一失败整批回滚，费率变更由人批准，先看风险再投钱。',
+    tags: ['只读快照', '整批回滚', '人工审批'],
     thumb: '/media/sea/report.webp',
   },
   {
     id: 'research',
-    code: 'RES-01',
-    name: 'SSCI 在审研究',
+    name: '在审论文',
     sector: '行业与学术',
     kpi: '3 篇',
-    kpiLabel: 'SSCI 一区期刊审稿中',
-    summary: '技术暴露与劳动市场（DID/DML）、能源制度双路径复现（Python×R）、42 部门递归动态 CGE。',
-    tags: ['DID / Event Study', 'Double ML', '42 部门 CGE'],
+    kpiLabel: 'SSCI 期刊审稿中',
+    summary: '技术与劳动市场、能源政策与企业行为、经济模型与情景推演。只展示议题与方法。',
+    tags: ['双重差分', 'Double ML', '42 部门 CGE'],
   },
 ];
 
@@ -102,14 +97,14 @@ export function HomeCommandDeck({ go }: { go: (id: string) => void }) {
             <div className="glass-screen border-beam tech-grid p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="t-meta text-[0.64rem] text-ice">
-                  {item.sector} · {item.code}
+                <span className="t-meta text-ice">
+                  {item.sector}
                 </span>
                 <h3 className="mt-0.5 font-serif text-[1.24rem] text-white">{item.name}</h3>
               </div>
               <div className="text-right">
                 <p className="t-num text-[1.7rem] leading-none text-lamp">{item.kpi}</p>
-                <p className="mt-0.5 text-[0.65rem] text-dim">{item.kpiLabel}</p>
+                <p className="mt-0.5 text-[0.7rem] text-dim">{item.kpiLabel}</p>
               </div>
             </div>
 
@@ -118,27 +113,21 @@ export function HomeCommandDeck({ go }: { go: (id: string) => void }) {
                 <img src={item.thumb} alt={item.name} className="aspect-[16/8.2] w-full object-cover object-top" />
               </div>
             ) : (
-              <div className="mt-3 rounded-lg border border-ice/18 bg-[#0a1324] p-3">
-                <div className="flex items-center justify-between text-[0.64rem] text-ice/80">
-                  <span className="mono">ECONOMETRICS &amp; CGE LAB</span>
-                  <span className="mono">PYTHON × R DUAL-PATH</span>
-                </div>
-                <svg viewBox="0 0 260 62" className="mt-1.5 h-12 w-full" aria-hidden="true">
-                  <line x1="0" y1="38" x2="260" y2="38" stroke="rgba(241,245,249,0.14)" strokeDasharray="3 3" />
-                  <line x1="110" y1="5" x2="110" y2="56" stroke="rgba(224,180,107,0.45)" strokeDasharray="2 3" />
-                  <path d="M 10 39 L 45 37 L 80 40 L 110 38 L 145 27 L 185 19 L 220 14 L 250 11" fill="none" stroke="var(--color-ice)" strokeWidth="2" />
-                  {[[10, 39], [45, 37], [80, 40], [110, 38], [145, 27], [185, 19], [220, 14], [250, 11]].map(([cx, cy], idx) => (
-                    <circle key={idx} cx={cx} cy={cy} r={idx >= 4 ? 3 : 2} fill={idx >= 4 ? 'var(--color-lamp)' : 'var(--color-ice)'} />
-                  ))}
-                </svg>
-              </div>
+              <dl className="mt-3 divide-y divide-fg/8 rounded-lg border border-ice/18 bg-[#0a1324] px-3.5 text-[0.76rem]">
+                {research.topics.map((t) => (
+                  <div key={t.id} className="grid grid-cols-[8.2rem_minmax(0,1fr)] gap-3 py-2">
+                    <dt className="text-ice">{t.area}</dt>
+                    <dd className="text-fg/80">{t.methods.slice(-3).join('、')}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
 
             <p className="mt-2.5 text-[0.76rem] leading-[1.6] text-fg/82">{item.summary}</p>
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-fg/10 pt-2.5">
               <div className="flex flex-wrap gap-1.5">
                 {item.tags.map((t) => (
-                  <span key={t} className="mono rounded-md border border-ice/22 bg-ice/10 px-2 py-0.5 text-[0.63rem] text-ice">
+                  <span key={t} className="mono rounded-md border border-ice/22 bg-ice/10 px-2 py-0.5 text-[0.7rem] text-ice">
                     {t}
                   </span>
                 ))}
@@ -148,7 +137,7 @@ export function HomeCommandDeck({ go }: { go: (id: string) => void }) {
                 onClick={() => go(item.id)}
                 className="rounded-full bg-lamp px-3.5 py-1 text-[0.74rem] font-medium text-void transition hover:shadow-[0_0_20px_rgb(224_180_107/0.75)]"
               >
-                跃迁进入 →
+                进入这一站 →
               </button>
             </div>
             </div>
@@ -159,11 +148,11 @@ export function HomeCommandDeck({ go }: { go: (id: string) => void }) {
       {/* Low-profile translucent telemetry strip — sits cleanly at lower right */}
       <div className="glass-screen border-beam px-3.5 py-3">
         <div className="mb-2 flex items-center justify-between px-1">
-          <span className="t-meta flex items-center gap-2 text-[0.64rem] text-ice">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ice shadow-[0_0_8px_var(--color-ice)]" />
-            QUICK RADAR · 悬停预览 / 点击直达
+          <span className="text-[0.76rem] tracking-[0.08em] text-fg/88">五项代表作品</span>
+          <span className="text-[0.7rem] text-dim">
+            <span className="hidden lg:inline">悬停预览，点击进入</span>
+            <span className="lg:hidden">点击进入</span>
           </span>
-          <span className="mono text-[0.62rem] text-dim">05 ARTIFACTS</span>
         </div>
         <div className="grid grid-cols-5 gap-1.5">
           {ARTIFACTS.map((a, idx) => {
@@ -184,8 +173,7 @@ export function HomeCommandDeck({ go }: { go: (id: string) => void }) {
                     : 'border-fg/10 bg-void/65 text-fg/78 hover:border-fg/25 hover:text-white'
                 }`}
               >
-                <span className={`mono block text-[0.58rem] ${on ? 'text-ice' : 'text-dim'}`}>{a.code}</span>
-                <span className="mt-0.5 block truncate text-[0.76rem] font-medium">{a.name.replace('产业链研究', '').replace(' 在审研究', '')}</span>
+                <span className="block truncate text-[0.76rem] font-medium">{a.name.replace('产业链研究', '')}</span>
                 <span className="t-num mt-1 block text-[0.95rem] text-lamp">{a.kpi}</span>
               </button>
             );
@@ -196,163 +184,216 @@ export function HomeCommandDeck({ go }: { go: (id: string) => void }) {
   );
 }
 
-/* ---------- 2. Capability Radar + AI-Native Engineering Pipeline ---------- */
-const AXES = [
-  { label: '实证计量 · 因果识别', short: '计量因果', score: 0.94, note: 'DID / 事件研究 / RIF / Double ML / 稳健性检验' },
-  { label: '财务审计 · 指标工程', short: '财报工程', score: 0.96, note: 'PeerTrace 90 项指标解析、36 项三表勾稽与原页溯源' },
-  { label: '行业研究 · 政策分析', short: '产业研究', score: 0.90, note: '钨钼全链研报、84 页政府提交投研报告、运营商战略' },
-  { label: '全栈数据产品开发', short: '产品工程', score: 0.92, note: 'InsightFlow / SEA Scout / Astro+React+WebGL 交付' },
-  { label: '经济建模 · 情景仿真', short: '建模仿真', score: 0.88, note: '42 部门递归动态 CGE、嵌套 CES、Monte Carlo 搜索' },
+/* ---------- 2. Ability × work matrix (every dot is backed by something done) + how AI is used ---------- */
+const MATRIX_WORKS = [
+  { id: 'research', label: '在审论文', world: 'research' },
+  { id: 'gov', label: '政府委托', world: null },
+  { id: 'industry', label: '钨、钼研究', world: 'industry' },
+  { id: 'peertrace', label: 'PeerTrace', world: 'peertrace' },
+  { id: 'insightflow', label: 'InsightFlow', world: 'insightflow' },
+  { id: 'sea', label: 'SEA Scout', world: 'sea' },
+] as const;
+
+type WorkId = (typeof MATRIX_WORKS)[number]['id'];
+
+const ABILITIES: { label: string; done: Partial<Record<WorkId, string>> }[] = [
+  {
+    label: '计量与统计检验',
+    done: {
+      research: '双重差分、事件研究、RIF 分位数回归与 Double ML；其中一篇用 Python 与 R 双路径独立复现。',
+      peertrace: '在开发中没用过的 A 股年报上做留出测试，指标读取准确率 94.9%–96.4%。',
+      insightflow: '流失预测模型经过跨期验证才启用；A/B 实验给出 Bootstrap 区间与样本量估算。',
+    },
+  },
+  {
+    label: '财务与税务分析',
+    done: {
+      gov: '广西、宁夏脱贫攻坚后评估：核查专项资金支出，异常事项形成专项材料上报。',
+      industry: '拆解产业链各环节的成本占比与毛利分化，比较上市公司的盈利韧性。',
+      peertrace: '约 90 项财务指标，生成杜邦、共同比、营运效率、偿债与税负拆解。',
+      insightflow: '利润桥把价格、销量、结构、成本逐项相加，合计等于实际变化。',
+      sea: '平台费率变更时重算 SKU 利润与保本指标，先看差异再批准。',
+    },
+  },
+  {
+    label: '行业与政策研究',
+    done: {
+      research: '以澳大利亚 Safeguard Mechanism 为制度背景，核验规则变化与受影响设施。',
+      gov: '独立执笔 84 页兰州新区投资专题报告；参与甘肃省“十五五”卫生健康规划研究。',
+      industry: '两份 14 页产业链研究，从资源、价格、政策到竞争格局，每页标明公开出处。',
+    },
+  },
+  {
+    label: '建模与情景模拟',
+    done: {
+      research: '以 42 部门社会核算矩阵搭建递归动态 CGE，比较税率路径与收入返还方式。',
+      gov: '用 DEA 测算 32 个行业的投资效率，研判 2026 年投资形势与重点方向。',
+      insightflow: 'Monte Carlo 模拟，并自动搜索 245 个价格、折扣与营销组合。',
+    },
+  },
+  {
+    label: '产品设计与开发',
+    done: {
+      peertrace: '从读取、核对到出报告全部独立开发，可导出 Excel 底稿、Word 简报与 PPT。',
+      insightflow: '独立开发并开源，覆盖导入对账、利润桥、预测、定价、实验与行动清单。',
+      sea: '个人开源的离线工作流，把证据、成本、阶段闸门与人工审批串成一条路径。',
+    },
+  },
 ];
 
-export function CapabilityAndPipeline() {
-  const [hoverAxis, setHoverAxis] = useState(0);
-  const cx = 130, cy = 118, R = 78;
-  const pt = (idx: number, ratio: number) => {
-    const a = -Math.PI / 2 + (idx * 2 * Math.PI) / AXES.length;
-    return [cx + Math.cos(a) * R * ratio, cy + Math.sin(a) * R * ratio] as const;
-  };
-  const poly = AXES.map((ax, i) => pt(i, ax.score).join(',')).join(' ');
+export function CapabilityAndPipeline({ go }: { go: (id: string) => void }) {
+  const [sel, setSel] = useState<{ r: number; w: WorkId }>({ r: 0, w: 'research' });
+  const work = MATRIX_WORKS.find((w) => w.id === sel.w)!;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
-      {/* Left: Interactive 5-Axis Capability Radar */}
-      <div className="bento-card glow-edge tech-grid flex flex-col justify-between p-6">
-        <div className="flex items-center justify-between">
-          <span className="t-meta text-ice">CAPABILITY MATRIX</span>
-          <span className="mono text-[0.68rem] text-dim">悬停维度查看</span>
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1.12fr)]">
+      <div className="bento-card glow-edge flex flex-col justify-between p-5 sm:p-6">
+        <div>
+          <p className="font-serif text-[1.1rem] text-white">每项能力，用在了哪件作品里</p>
+          <p className="mt-1 text-[0.8rem] text-fg/68">亮点代表真的做过，点开看具体做了什么。</p>
         </div>
 
-        <div className="my-2 grid items-center gap-4 sm:grid-cols-[15rem_minmax(0,1fr)]">
-          <svg viewBox="0 0 260 236" className="mx-auto w-full max-w-[240px]" aria-label="五维核心能力雷达图">
-            {[0.33, 0.66, 1].map((r) => (
-              <polygon
-                key={r}
-                points={AXES.map((_, i) => pt(i, r).join(',')).join(' ')}
-                fill="none"
-                stroke="rgba(241,245,249,0.11)"
-                strokeWidth="1"
-              />
+        <table className="mt-3 w-full table-fixed border-collapse">
+          <caption className="sr-only">能力与作品对照表</caption>
+          <colgroup>
+            <col className="w-[34%]" />
+            {MATRIX_WORKS.map((w) => (
+              <col key={w.id} />
             ))}
-            {AXES.map((_, i) => {
-              const [x, y] = pt(i, 1);
-              return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(241,245,249,0.1)" strokeWidth="1" />;
-            })}
-            <polygon points={poly} fill="rgba(79,209,232,0.16)" stroke="var(--color-ice)" strokeWidth="1.8" />
-            {AXES.map((ax, i) => {
-              const [x, y] = pt(i, ax.score);
-              const [lx, ly] = pt(i, 1.24);
-              const active = i === hoverAxis;
-              return (
-                <g key={ax.short} onMouseEnter={() => setHoverAxis(i)} className="cursor-pointer">
-                  <circle cx={x} cy={y} r={active ? 5 : 3.2} fill={active ? 'var(--color-lamp)' : 'var(--color-ice)'} />
-                  <text
-                    x={lx}
-                    y={ly}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    className="fill-fg/85 text-[10.5px]"
-                    style={{ fill: active ? 'var(--color-lamp)' : 'rgba(241,245,249,0.75)' }}
+          </colgroup>
+          <thead>
+            <tr>
+              <td />
+              {MATRIX_WORKS.map((w) => (
+                <th key={w.id} scope="col" className="h-[6.4rem] pb-2.5 align-bottom font-normal">
+                  <span
+                    className={`inline-block text-[0.78rem] tracking-[0.06em] transition-colors [writing-mode:vertical-rl] ${
+                      sel.w === w.id ? 'text-lamp' : 'text-fg/72'
+                    }`}
                   >
-                    {ax.short}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-
-          <div className="space-y-2">
-            {AXES.map((ax, i) => (
-              <button
-                key={ax.short}
-                type="button"
-                onMouseEnter={() => setHoverAxis(i)}
-                onClick={() => setHoverAxis(i)}
-                className={`block w-full rounded-lg border px-3 py-2 text-left transition ${
-                  hoverAxis === i
-                    ? 'border-ice/50 bg-ice/10 text-white'
-                    : 'border-fg/8 bg-void/45 text-fg/70 hover:border-fg/20'
-                }`}
-              >
-                <div className="flex items-center justify-between text-[0.78rem]">
-                  <span>{ax.label}</span>
-                  <span className="mono text-[0.7rem] text-lamp">{Math.round(ax.score * 100)}</span>
-                </div>
-              </button>
+                    {w.label}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ABILITIES.map((a, r) => (
+              <tr key={a.label} className={`border-t border-fg/10 transition-colors ${sel.r === r ? 'bg-ice/[0.07]' : ''}`}>
+                <th
+                  scope="row"
+                  className={`py-1 pl-1.5 text-left text-[0.84rem] font-normal leading-[1.4] transition-colors ${sel.r === r ? 'text-white' : 'text-fg/78'}`}
+                >
+                  <span className="[word-break:keep-all]">
+                    {a.label.split('与')[0]}与<wbr />
+                    {a.label.split('与')[1]}
+                  </span>
+                </th>
+                {MATRIX_WORKS.map((w) => {
+                  const on = sel.r === r && sel.w === w.id;
+                  return (
+                    <td key={w.id} className={`p-0 text-center transition-colors ${sel.w === w.id ? 'bg-lamp/[0.06]' : ''}`}>
+                      {a.done[w.id] ? (
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={`${a.label}，${w.label}`}
+                          onMouseEnter={() => setSel({ r, w: w.id })}
+                          onFocus={() => setSel({ r, w: w.id })}
+                          onClick={() => {
+                            sfx.tick();
+                            setSel({ r, w: w.id });
+                          }}
+                          className="grid h-11 w-full place-items-center"
+                        >
+                          <span
+                            className={`block rounded-full transition-all duration-200 ${
+                              on ? 'h-4 w-4 bg-lamp shadow-[0_0_18px_rgb(224_180_107/0.85)]' : 'h-2.5 w-2.5 bg-ice'
+                            }`}
+                          />
+                        </button>
+                      ) : (
+                        <span className="grid h-11 place-items-center" aria-label="没有用到">
+                          <span className="block h-1 w-1 rounded-full bg-fg/22" />
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
             ))}
-          </div>
-        </div>
+          </tbody>
+        </table>
 
-        <p className="rounded-lg border border-fg/10 bg-void/65 px-3.5 py-2.5 text-[0.8rem] text-fg/82">
-          <span className="mr-2 text-ice">▸</span>
-          {AXES[hoverAxis].note}
-        </p>
+        <div className="mt-4 min-h-[6.6rem] rounded-lg border border-fg/12 bg-void/65 px-4 py-3" aria-live="polite">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[0.8rem] text-lamp">
+              {work.label}
+              <span className="ml-2 text-fg/60">{ABILITIES[sel.r].label}</span>
+            </p>
+            {work.world && (
+              <button type="button" onClick={() => go(work.world!)} className="shrink-0 text-[0.78rem] text-ice hover:underline">
+                去这一站
+              </button>
+            )}
+          </div>
+          <p className="mt-1.5 text-[0.86rem] leading-[1.7] text-fg/88">{ABILITIES[sel.r].done[sel.w]}</p>
+        </div>
       </div>
 
-      {/* Right: AI-Native Research & Engineering Pipeline */}
-      <div className="bento-card glow-edge flex flex-col justify-between p-6">
-        <div className="flex items-center justify-between">
-          <span className="t-meta text-lamp">AI-NATIVE RESEARCH &amp; BUILD PIPELINE</span>
-          <span className="mono rounded-full border border-ice/25 bg-ice/10 px-2.5 py-0.5 text-[0.65rem] text-ice">
-            HUMAN-VERIFIED LOOP
-          </span>
+      <div className="bento-card glow-edge flex flex-col justify-between p-5 sm:p-6">
+        <div>
+          <p className="font-serif text-[1.1rem] text-white">我和 AI 怎么分工</p>
+          <p className="mt-1 text-[0.8rem] text-fg/68">AI 加快检索、编码与排版；问题定义、口径核验和最终判断由我负责。</p>
         </div>
 
-        <div className="my-5 grid gap-3 sm:grid-cols-2">
+        <ol className="my-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
             {
-              step: '01 · INPUT',
-              title: '原始数据源与制度文本',
-              items: ['上市公司公开年报 PDF', 'CPS / O*NET / UCI 百万级微观数据', 'USGS / 自然资源部 / 政策文件'],
+              title: '准备资料',
+              items: ['上市公司公开年报 PDF', 'CPS、O*NET、UCI 等公开数据', 'USGS、自然资源部与政策文件'],
               tone: 'border-fg/12',
             },
             {
-              step: '02 · ENGINE',
-              title: 'Claude Code + Codex 协同开发',
-              items: ['Python / R 双路径计量与清洗', '规则抽取 + 勾稽引擎（零幻觉）', 'React / WebGL 交互式可视化前端'],
-              tone: 'border-ice/30 bg-ice/[0.04]',
+              title: '用 AI 协同开发',
+              items: ['工具是 Claude Code 与 Codex', 'Python 与 R 双路径计量与清洗', '规则抽取与勾稽核对，不调用大模型'],
+              tone: 'border-ice/30',
             },
             {
-              step: '03 · VERIFY',
-              title: '硬核口径核验与风控闸门',
-              items: ['原页红圈锚定 & 36 项勾稽检查', 'SHA-256 只读快照与原子回滚', '安慰剂 / 留一法 / 参数敏感性'],
-              tone: 'border-lamp/30 bg-lamp/[0.04]',
+              title: '由我核验',
+              items: ['对照年报原页，检查三表勾稽', '安慰剂、留一法与参数敏感性检验', '资金动作必须人工批准'],
+              tone: 'border-lamp/45',
             },
             {
-              step: '04 · OUTPUT',
-              title: '可交付、可复现的真实成果',
-              items: ['带真实公式 Excel / Stata 面板 / PPT', '106 万行零误差经营分析平台', 'SSCI 一区在审论文 & 政府提交报告'],
+              title: '交付',
+              items: ['带真实公式的 Excel、Word、PPT', '开源的分析平台与离线工具', '在审论文与政府委托报告'],
               tone: 'border-fg/12',
             },
-          ].map((b) => (
-            <div key={b.step} className={`rounded-xl border p-4 ${b.tone} bg-void/55`}>
-              <span className="t-meta text-[0.64rem] text-ice">{b.step}</span>
-              <p className="mt-1 font-serif text-[0.98rem] text-white">{b.title}</p>
-              <ul className="mt-2.5 space-y-1 text-[0.76rem] text-fg/72">
+          ].map((b, i) => (
+            <li key={b.title} className={`rounded-xl border bg-void/55 p-4 ${b.tone}`}>
+              <p className="flex items-baseline gap-2.5 font-serif text-[1rem] text-white">
+                <span className="t-num text-[1.05rem] text-lamp">{i + 1}</span>
+                {b.title}
+              </p>
+              <ul className="mt-2.5 space-y-1 text-[0.8rem] leading-[1.6] text-fg/76">
                 {b.items.map((it) => (
-                  <li key={it} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-lamp" />
-                    <span>{it}</span>
-                  </li>
+                  <li key={it}>{it}</li>
                 ))}
               </ul>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
 
-        <p className="text-[0.78rem] text-dim">
-          AI 负责加速检索、编码与排版迭代；<b className="font-normal text-fg">问题定义、统计口径核验、风控闸门与最终判断全部由人把关。</b>
-        </p>
+        <TechStackMarquee />
       </div>
     </div>
   );
 }
 
-/* ---------- 3. Infinite Tech & Methods Stack Marquee ---------- */
+/* ---------- 3. Tools and methods marquee ---------- */
 const STACK = [
-  'Python', 'R Language', 'Stata', 'TypeScript', 'React 19', 'Astro 7', 'WebGL / GLSL',
-  'DID / Event Study', 'Double ML', 'RIF Quantile', '42-Sector CGE', 'Nested CES',
-  'Monte Carlo', 'Pandas / DuckDB', 'Tailwind CSS 4', 'Motion / Lenis', 'Claude Code', 'Codex',
+  'Python', 'pandas、NumPy', 'R', 'Excel', 'SQLite', '双重差分', '事件研究', 'RIF 分位数回归', 'Double ML',
+  '42 部门动态 CGE', 'DEA', 'Monte Carlo', 'React', 'Astro', 'TypeScript', 'WebGL', 'Git / GitHub', 'Claude Code', 'Codex',
 ];
 
 export function TechStackMarquee() {

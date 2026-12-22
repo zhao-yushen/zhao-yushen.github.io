@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 import GlassBridge from './GlassBridge';
 import { sfx } from '../../lib/sfx';
@@ -22,7 +22,7 @@ export function NumberTicker({
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.3 });
   const reduce = useReducedMotion();
-  const [display, setDisplay] = useState(reduce ? value : 0);
+  const [display, setDisplay] = useState(0); // same as the server's HTML; the effect below sets the real value
 
   useEffect(() => {
     if (!active || !inView) return;
@@ -64,10 +64,10 @@ export function Reveal({
   delay?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
+  // With reduced motion, global.css shows [data-reveal] at once.
   return (
     <motion.div
+      data-reveal
       className={className}
       initial={{ opacity: 0, y: 14, filter: 'blur(3px)' }}
       whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -82,12 +82,10 @@ export function Reveal({
 /* ---------- 3. Technical Section Header (Full-Width Bento) ---------- */
 export function SectionBar({
   index,
-  code,
   title,
   right,
 }: {
   index: string;
-  code: string;
   title: string;
   right?: string;
 }) {
@@ -95,11 +93,9 @@ export function SectionBar({
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <span className="t-num text-[1.45rem] text-ice">{index}</span>
-        <span className="t-meta text-[0.66rem] text-lamp">{code}</span>
-        <span className="h-3.5 w-px bg-fg/18" />
         <h3 className="font-serif text-[1.15rem] tracking-[0.12em] text-white">{title}</h3>
       </div>
-      {right && <span className="mono text-[0.7rem] text-dim">{right}</span>}
+      {right && <span className="text-[0.78rem] text-dim">{right}</span>}
       <div className="hairline mt-1 w-full" />
     </div>
   );
@@ -112,13 +108,13 @@ export function PipelineFlow({
   steps: { code: string; title: string; detail: string; accent?: 'ice' | 'lamp' | 'proof' }[];
 }) {
   return (
-    <ol className={`grid gap-3.5 sm:grid-cols-2 ${steps.length >= 5 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+    <ol className={`grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${steps.length >= 5 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
       {steps.map((s, i) => (
         <Reveal key={s.code} delay={i * 0.05}>
           <li className="bento-card glow-edge relative flex h-full flex-col justify-between p-4.5">
             <div className="flex items-center justify-between">
               <span
-                className={`t-meta text-[0.65rem] ${
+                className={`t-meta ${
                   s.accent === 'lamp' ? 'text-lamp' : s.accent === 'proof' ? 'text-proof' : 'text-ice'
                 }`}
               >
@@ -143,10 +139,11 @@ const INSIGHT_VIEWS = [
   { id: 'profit', label: '利润桥', note: '价格、销量、结构与成本逐项加总对齐' },
   { id: 'decision', label: '概率决策', note: 'Monte Carlo 模拟与 245 组方案搜索' },
   { id: 'markets', label: '全球市场', note: '交互地球仪下钻区域收入与流失率' },
-  { id: 'sandbox', label: '⚡ 实时沙盘', note: '亲手拖动滑块验证降价对利润的真实冲击' },
+  { id: 'sandbox', label: '利润沙盘', note: '拖动滑块，看降价对利润的影响' },
 ] as const;
 
-export function InsightConsole({ active }: { active: boolean }) {
+export function InsightConsole({ active, recordingsOnly = false }: { active: boolean; recordingsOnly?: boolean }) {
+  const pillId = useId(); // one per copy: two copies sharing a layoutId would hide each other's pill
   const [tab, setTab] = useState(0);
   const vid = useRef<HTMLVideoElement>(null);
   const cur = INSIGHT_VIEWS[tab];
@@ -167,7 +164,7 @@ export function InsightConsole({ active }: { active: boolean }) {
     <div data-no-drag>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ice/15 bg-[#0b1322]/90 px-4 py-2.5">
         <div role="tablist" aria-label="切换 InsightFlow 模块演示" className="flex flex-wrap gap-1">
-          {INSIGHT_VIEWS.map((v, i) => {
+          {INSIGHT_VIEWS.filter((v) => !recordingsOnly || v.id !== 'sandbox').map((v, i) => {
             const on = i === tab;
             return (
               <button
@@ -185,7 +182,7 @@ export function InsightConsole({ active }: { active: boolean }) {
               >
                 {on && (
                   <motion.span
-                    layoutId="insight-hero-tab"
+                    layoutId={pillId}
                     className={`absolute inset-0 rounded-full ${v.id === 'sandbox' ? 'bg-ice' : 'bg-lamp'}`}
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                   />
@@ -195,9 +192,8 @@ export function InsightConsole({ active }: { active: boolean }) {
             );
           })}
         </div>
-        <span className="t-meta hidden items-center gap-1.5 text-[0.64rem] text-ice sm:inline-flex">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ice shadow-[0_0_8px_var(--color-ice)]" />
-          {isSandbox ? 'LIVE SIM' : 'REAL CAPTURE'}
+        <span className="t-meta hidden items-center gap-1.5 text-[0.7rem] text-ice sm:inline-flex">
+          {isSandbox ? '可以拖动' : '应用录屏，模拟数据'}
         </span>
       </div>
 
@@ -224,7 +220,7 @@ export function InsightConsole({ active }: { active: boolean }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-fg/10 bg-[#0b1322]/95 px-4 py-2 text-[0.72rem]">
         <span className="text-fg/78">{cur.note}</span>
-        <span className="mono text-[0.66rem] text-ice">UCI 106万行 · ERR 0.00 · WAPE 6.5%</span>
+        <span className="text-[0.72rem] text-ice">另在 106 万行公开账本上验证</span>
       </div>
     </div>
   );
@@ -248,24 +244,24 @@ const SCENARIOS: Record<
     label: '达标候选品',
     failIdx: -1,
     verdict: '谨慎小测',
-    footer: '三道护栏全部通过 · 建议进入小额受控试销',
-    log: '[OK] sha256=9f8a4c2e · budget=OK · human_approval=GRANTED -> TEST_BATCH',
+    footer: '三道闸门全部通过，建议小额试销',
+    log: '演练记录：快照已存，预算通过，人工已批准，进入小额试销',
   },
   block: {
     label: '费率未批拦截',
     failIdx: 1,
     verdict: '红线拦截',
     footer: '检测到平台费率变更未获人工批准，自动冻结资金动作',
-    log: '[HALT] fee_diff=+2.4% unapproved -> BLOCK_DISBURSEMENT (human sign-off required)',
+    log: '演练记录：费率变更待批准，停止付款，等待人工确认',
     override: { 1: '平台费率变更未批准 · 资金闸门锁定' },
   },
   rollback: {
-    label: '导入原子回滚',
+    label: '导入出错回滚',
     failIdx: 0,
     verdict: '整批回滚',
-    footer: '批量导入第 14 行字段校验失败，触发整批原子回滚保持账本洁净',
-    log: '[ROLLBACK] batch_row_14 schema_mismatch -> REVERT_ALL · snapshot_intact=TRUE',
-    override: { 0: '第 14 行字段缺失 · 整批原子回滚至上一快照' },
+    footer: '批量导入第 14 行字段校验失败，整批回滚，账本保持原样',
+    log: '演练记录：第 14 行字段不符，全部撤回，快照完好',
+    override: { 0: '第 14 行字段缺失，整批回滚到上一快照' },
   },
 };
 
@@ -302,7 +298,7 @@ export function SeaGateSimulator({ active }: { active: boolean }) {
   return (
     <div className="tech-grid" data-no-drag>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ice/15 bg-[#0b1322]/90 px-4 py-2.5">
-        <span className="t-meta text-[0.66rem] text-ice">RISK GATE ENGINE · OFFLINE</span>
+        <span className="t-meta text-ice">三道闸门演练</span>
         <div role="tablist" aria-label="切换候选品演练情景" className="inline-flex rounded-full border border-fg/14 bg-void/80 p-0.5">
           {(Object.keys(SCENARIOS) as ScenarioId[]).map((id) => (
             <button
@@ -366,10 +362,10 @@ export function SeaGateSimulator({ active }: { active: boolean }) {
               blocked ? 'is-blocked' : passed ? 'is-lit' : ''
             }`}
           >
-            {blocked || passed ? cfg.verdict : '审计中…'}
+            {blocked || passed ? cfg.verdict : '检查中…'}
           </span>
         </div>
-        <p className="mono mt-2 truncate rounded-md border border-fg/8 bg-void px-2.5 py-1 text-[0.65rem] text-ice/80">
+        <p className="mt-2 rounded-md border border-fg/8 bg-void px-2.5 py-1 text-[0.7rem] text-ice/80">
           {cfg.log}
         </p>
       </div>
@@ -393,7 +389,7 @@ export function GlowTimeline({
   return (
     <div className="relative pl-6 sm:pl-8">
       <div aria-hidden="true" className="absolute bottom-3 left-[7px] top-3 w-px bg-gradient-to-b from-ice via-lamp/55 to-fg/10" />
-      <ol className="grid gap-4 md:grid-cols-2">
+      <ol className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((e, idx) => {
           const tags = e.tags ?? EXP_TAGS[e.org];
           return (
@@ -406,13 +402,13 @@ export function GlowTimeline({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     {e.category ? (
-                      <span className="mono rounded-full border border-ice/28 bg-ice/10 px-2.5 py-0.5 text-[0.64rem] text-ice">
+                      <span className="mono rounded-full border border-ice/28 bg-ice/10 px-2.5 py-0.5 text-[0.7rem] text-ice">
                         {e.category}
                       </span>
                     ) : (
                       <span />
                     )}
-                    <span className="t-meta text-[0.68rem] text-lamp">{e.when}</span>
+                    <span className="t-meta text-lamp">{e.when}</span>
                   </div>
                   <p className="mt-2.5 font-serif text-[1.15rem] leading-snug tracking-[0.04em] text-white">{e.org}</p>
                   <p className="mt-1 text-[0.78rem] text-ice/90">{e.role}</p>
@@ -421,7 +417,7 @@ export function GlowTimeline({
                 {tags && tags.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-1.5 border-t border-fg/8 pt-3">
                     {tags.map((tag) => (
-                      <span key={tag} className="mono rounded-md border border-fg/12 bg-void/65 px-2 py-0.5 text-[0.66rem] text-fg/75">
+                      <span key={tag} className="mono rounded-md border border-fg/12 bg-void/65 px-2 py-0.5 text-[0.7rem] text-fg/75">
                         {tag}
                       </span>
                     ))}

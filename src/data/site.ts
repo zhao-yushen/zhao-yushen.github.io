@@ -15,8 +15,8 @@ export type Stat = { value: number; decimals?: number; prefix?: string; suffix: 
 export const stats: Stat[] = [
   { value: 106, suffix: '万行', label: '真实公开账本上的验证', source: 'InsightFlow 在 UCI Online Retail II 上完成导入、对账与全部页面测试' },
   { value: 96.4, decimals: 1, prefix: '94.9–', suffix: '%', label: 'A 股年报指标读取准确率', source: 'PeerTrace 在开发中没用过的年报上做留出测试' },
-  { value: 84, suffix: '页', label: '参与撰写的投资研究报告', source: '兰州新区投资研究，成果纳入团队正式政府提交材料' },
-  { value: 3, suffix: '篇', label: '论文在 SSCI 一区期刊审稿中', source: '仅公开议题与方法，暂不公开题目与未发表结果' },
+  { value: 84, suffix: '页', label: '独立执笔的投资专题报告', source: '兰州新区第五次全国经济普查专题，政府委托，用于课题结题与后续政策研究' },
+  { value: 3, suffix: '篇', label: '论文在 SSCI 期刊审稿中', source: '只公开议题与方法，题目与结果待发表后公开' },
 ];
 
 export type Media =
@@ -120,7 +120,7 @@ export const works: Work[] = [
 ];
 
 export const research = {
-  status: '论文目前均在 SSCI 一区期刊审稿中。这里只展示议题与方法，暂不展示正式题目及未发表结果。',
+  status: '三篇论文均在 SSCI 期刊审稿中。这里只展示议题与方法，题目与结果待发表后公开。',
   topics: [
     {
       id: 'labor',
@@ -225,9 +225,9 @@ export const resumeDossier = {
   githubDisplay: 'github.com/zhao-yushen',
   portfolioDisplay: 'zhao-yushen.github.io',
   summary:
-    '兰州大学税务专业硕士。在华信咨询研究院参与中国电信海外市场洞察与埃及电信战略咨询投标；独立完成 84 页政府委托投资专题报告；3 篇论文在 SSCI 期刊审稿（2 篇为独立作者、一区/二区）；独立开发财报对标与经营分析工具。',
+    '兰州大学税务专业硕士。在华信咨询研究院参与中国电信海外市场洞察与埃及电信战略咨询投标；独立完成 84 页政府委托投资专题报告；3 篇论文在 SSCI 期刊审稿中（2 篇为独立作者）；独立开发财报对标与经营分析工具。',
   kpis: [
-    { value: '3 篇', label: 'SSCI 期刊论文在审', note: '2 篇独立作者（一区/二区）、1 篇第一作者' },
+    { value: '3 篇', label: 'SSCI 期刊论文在审', note: '2 篇独立作者、1 篇第一作者' },
     { value: '84 页', label: '独立执笔政府委托报告', note: '兰州新区五经普专题 1，DEA 测算 32 行业效率' },
     { value: '3 级', label: '国家 · 省 · 市委托项目', note: '覆盖国家级后评估、省级十五五规划与市级经普研究' },
     { value: '106 万行', label: '真实数据验证的分析平台', note: 'InsightFlow 零误差对账 · WAPE 6.5% · AUC 0.79' },
@@ -302,29 +302,30 @@ export const resumeDossier = {
       bullets: [{ text: '梳理甘肃历年卫生健康规划及青海、西藏、宁夏等省区的规划与政策文件，完成横向比较。' }],
     },
   ],
+  // Topics and methods only: titles and results stay out of this public repo until publication.
   papers: [
     {
-      title: '生成式 AI 职业暴露与工资增长分化',
-      status: '独立作者 · SSCI 一区/二区劳动经济期刊在审',
+      topic: '技术与劳动市场',
+      status: '独立作者 · SSCI 期刊在审',
       bullets: [
-        '基于美国 CPS 约 7.5 万人的跨年匹配样本与 O*NET 职业任务数据，用双重差分与事件研究识别 2023 年后高、低 AI 暴露职业的周工资增长差距，并拆解职业流动与职业内调整两条路径。',
+        '关联美国 CPS 与 O*NET 公开数据，用双重差分与事件研究，比较不同技术暴露职业的工资增长与职业流动。',
         '完成前趋势、安慰剂、RIF 分位数回归与 Double ML 等稳健性检验，附可复现代码包。',
       ],
     },
     {
-      title: '澳大利亚 Safeguard 机制基准线收紧与企业减排响应',
-      status: '独立作者 · SSCI 一区/二区能源经济期刊在审',
+      topic: '能源政策与企业行为',
+      status: '独立作者 · SSCI 期刊在审',
       bullets: [
-        '以 2019—20 至 2024—25 年设施级数据构造“预定基准线收紧”度量，发现碳信用清缴几乎一比一对应履约缺口，而现场排放强度与产量未见大幅即时响应。',
+        '以澳大利亚 Safeguard Mechanism 为制度背景，用设施级面板数据研究规则变化与企业行为的关系。',
         '完成安慰剂、留一法、外部数据验证与统计功效分析，并用 Python 与 R 独立复现主要估计。',
       ],
     },
     {
-      title: '山西煤炭资源税改革的动态 CGE 评估',
+      topic: '经济模型与情景推演',
       status: '第一作者 · SSCI 期刊在审',
       bullets: [
-        '以山西 2017 年 42 部门社会核算矩阵搭建递归动态 CGE，引入 PID 反馈税率，比较三类税率路径与三种税收返还方式。',
-        '设定 10% 减排目标时，2050 年有效税率约 23%；返还家庭可拉动消费与 GDP，投向绿色投资则长期提高资本存量。该研究亦为本人学位论文。',
+        '以 42 部门社会核算矩阵搭建递归动态 CGE，比较不同税率路径与税收返还方式。',
+        '用敏感性分析检查结论对参数的依赖。',
       ],
     },
   ],
@@ -491,4 +492,29 @@ export const cases: Record<string, { lead: string; sections: CaseSection[] }> = 
       { heading: '一份可以检查的报告', body: '演示报告对五个合成候选完成审计，分成“谨慎小测”“关键证据未通过”和“淘汰”，判断与成本、风险、证据和建议的试销规模放在同一份输出里。' },
     ],
   },
+};
+
+/** How each project works, step by step. Shown on the case pages. */
+type Step = { code: string; title: string; detail: string; accent?: 'ice' | 'lamp' | 'proof' };
+export const steps: Record<string, Step[]> = {
+  peertrace: [
+    { code: '第 1 步', title: 'PDF 财报定位解析', detail: '拖入多家上市公司年报，自动定位合并三大表与附注。', accent: 'ice' },
+    { code: '第 2 步', title: '90 项指标规则抽取', detail: '不调用大模型，用固定的财务规则对齐口径，输出杜邦、共同比与税负拆解。', accent: 'ice' },
+    { code: '第 3 步', title: '勾稽校验与红圈核对', detail: '读不准的数字画红圈，由它算出的比率画虚线圈，用 J、K、Enter 就能对着原页核完。', accent: 'proof' },
+    { code: '第 4 步', title: '导出可编辑的文件', detail: '离线 HTML 报告、带真实公式的十表 Excel 底稿、Stata 面板、Word 简报与 PPT。', accent: 'lamp' },
+  ],
+  sea: [
+    { code: '第 1 步', title: '候选品证据采集', detail: '入库前校验字段映射与新增/变化/删除记录。', accent: 'ice' },
+    { code: '第 2 步', title: '保存只读快照', detail: '原始文件存快照与 SHA-256，批量导入任一出错就整批回滚。', accent: 'ice' },
+    { code: '第 3 步', title: '利润与费率差异重算', detail: '平台规则更新先展示差异并重算 SKU 保本点。', accent: 'lamp' },
+    { code: '第 4 步', title: '人工资金审批闸门', detail: '总预算、分类预算与现金状态齐备方允许放行。', accent: 'proof' },
+    { code: '第 5 步', title: '小额试销与外包验收', detail: '将选品、样品、任务验收与试销规模绑定输出。', accent: 'ice' },
+    { code: '第 6 步', title: '订单对账与扩张复核', detail: '结合真实订单与库存现金流决定是否继续扩张。', accent: 'lamp' },
+  ],
+  industry: [
+    { code: '供给', title: '资源供给与产能辨析', detail: '核对 USGS / 自然资源部指标、原生与伴生双轨、三量换算还原真实体量。', accent: 'ice' },
+    { code: '价格', title: '价格复盘与价值解剖', detail: '拆解原料成本占比（APT 93%）、加工毛利分化与内外盘 2.5–3× 价墙。', accent: 'lamp' },
+    { code: '政策', title: '出口管制与竞争博弈', detail: '追踪两阶段精准纳管 80 家日企后的量额剪刀差、高端刀片逆差与靶材突破。', accent: 'proof' },
+    { code: '路径', title: '需求变化与企业路径', detail: '锚定光伏钨丝 / AI 微钻 / 2029 沙坪沟分水岭，分类梳理标杆企业突围泳道。', accent: 'ice' },
+  ],
 };

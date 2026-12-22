@@ -5,12 +5,12 @@ import { sfx } from '../../lib/sfx';
 // PeerTrace live audit sandbox: verbatim figures from review.webp & page-56.webp.
 // Supports click OR keyboard (J / K to cycle metrics, Enter to confirm pending revenue figure) + 2.25x optical PDF lens.
 type RowSpec = {
-  id: 'rev' | 'gm' | 'np';
+  id: 'rev' | 'gm' | 'gr';
   name: string;
   v: [string, string, string];
   g: [string, string, string];
   badge: string;
-  kind: 'pending' | 'derived' | 'verified';
+  kind: 'pending' | 'derived';
   targets: number[];
   note: string;
   pageLabel: string;
@@ -23,33 +23,33 @@ const ROWS: RowSpec[] = [
     name: '营业收入',
     v: ['168,838', '40,529', '25,731'],
     g: ['−1.2%', '−54.6%', '−17.5%'],
-    badge: '原页直取',
+    badge: '原页数字',
     kind: 'pending',
     targets: [0.60],
-    note: '原文：其中：营业收入 40,528,509,770.23 元（3、合并利润表），按营业收入口径与营业成本对齐。',
-    pageLabel: '五粮液2025年年度报告.pdf · P.56',
+    note: '原文：其中：营业收入 40,528,509,770.23 元，在合并利润表。这里以百万元显示。',
+    pageLabel: '五粮液2025年年度报告.pdf · 第 56 页',
   },
   {
     id: 'gm',
     name: '毛利率',
     v: ['91.2%', '77.5%', '86.6%'],
     g: ['−0.8pct', '+0.5pct', '−0.9pct'],
-    badge: '双源推导',
+    badge: '由两行算出',
     kind: 'derived',
     targets: [0.60, 0.93],
-    note: '公式推导：(40,528.51 − 9,101.96) / 40,528.51 = 77.54%，虚线双光束直连收入与成本两行原页。',
-    pageLabel: 'P.56 · 营业收入 & 营业成本',
+    note: '(40,528.51 − 9,101.96) ÷ 40,528.51 = 77.54%。两条虚线分别指向原页的营业收入和营业成本。',
+    pageLabel: '五粮液2025年年度报告.pdf · 第 56 页',
   },
   {
-    id: 'np',
-    name: '归母净利润',
-    v: ['82,320', '8,954', '10,831'],
-    g: ['−4.5%', '−71.9%', '−19.6%'],
-    badge: '三表勾稽',
-    kind: 'verified',
-    targets: [0.53],
-    note: '归母净利率 22.1%，合并利润表与现金流量表、所有者权益变动表 36/36 项勾稽全部通过。',
-    pageLabel: '勾稽校验 · 合并利润表 P.56–57',
+    id: 'gr',
+    name: '收入增速',
+    v: ['−1.2%', '−54.6%', '−17.5%'],
+    g: ['较上年', '较上年', '较上年'],
+    badge: '由两列算出',
+    kind: 'derived',
+    targets: [0.6],
+    note: '同一行的两列相除：40,528.51 ÷ 89,175.18 − 1 = −54.6%。上年数也在这一页，不用再翻 2024 年的年报。',
+    pageLabel: '五粮液2025年年度报告.pdf · 第 56 页',
   },
 ];
 
@@ -144,7 +144,7 @@ export default function TraceDemo({ active }: { active: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-ice/15 pb-3.5">
         <div className="mono flex flex-wrap gap-x-5 gap-y-1 text-[0.73rem] text-fg/68">
           <span>
-            可直接使用 <b className="text-white">{confirmed ? '99%' : '98%'}</b>
+            可直接使用 <b className="text-white">98%</b>
           </span>
           <span>
             待核对 <b className={confirmed ? 'text-ice' : 'text-proof'}>{pendingCount}</b>
@@ -153,7 +153,8 @@ export default function TraceDemo({ active }: { active: boolean }) {
             三表勾稽 <b className="text-ice">36/36</b>
           </span>
         </div>
-        <div className="mono flex items-center gap-1.5 text-[0.64rem] text-fg/60">
+        <p className="text-[0.76rem] text-fg/66 lg:hidden">点五粮液那一列的数字，看它在年报哪一行</p>
+        <div className="hidden items-center gap-1.5 text-[0.74rem] text-fg/66 lg:flex">
           <kbd className="rounded border border-fg/18 bg-void/70 px-1.5 py-0.5 text-ice">J/K</kbd>
           <span>切换指标</span>
           <kbd className="ml-1 rounded border border-fg/18 bg-void/70 px-1.5 py-0.5 text-lamp">Enter</kbd>
@@ -162,7 +163,7 @@ export default function TraceDemo({ active }: { active: boolean }) {
       </div>
 
       {/* Main split */}
-      <div className="mt-4 grid items-center gap-6 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,1fr)]">
         <table className="w-full self-start text-[0.84rem]">
           <caption className="sr-only">2025 年度，单位百万元</caption>
           <thead>
@@ -248,7 +249,7 @@ export default function TraceDemo({ active }: { active: boolean }) {
         {/* Optical PDF Document Inspector */}
         <div className="min-w-0">
           <div className="overflow-hidden rounded-xl border border-ice/22 bg-[#080e1a] shadow-[0_24px_60px_-28px_rgb(0_0_0/0.95)]">
-            <div className="flex items-center justify-between border-b border-fg/10 bg-[#101a2c] px-3 py-1.5 text-[0.68rem]">
+            <div className="flex items-center justify-between border-b border-fg/10 bg-[#101a2c] px-3 py-1.5 text-[0.7rem]">
               <span className="mono truncate text-fg/75">{row.pageLabel}</span>
               <span className="mono shrink-0 text-ice">{row.badge}</span>
             </div>
@@ -273,14 +274,14 @@ export default function TraceDemo({ active }: { active: boolean }) {
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="pointer-events-none absolute inset-x-0 bottom-[2%] h-[11%] border-y border-ice bg-ice/22"
+                  className="pointer-events-none absolute inset-x-0 top-[90.4%] h-[6.8%] border-y border-ice bg-ice/22"
                 />
               )}
-              {row.id === 'np' && beamOn && (
+              {row.id === 'gr' && beamOn && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="pointer-events-none absolute inset-x-0 top-[47%] h-[11%] border-y border-ice/80 bg-ice/16"
+                  className="pointer-events-none absolute inset-x-0 top-[57%] h-[6.8%] border-y border-ice/80 bg-ice/16"
                 />
               )}
               {lens && pw > 0 && (

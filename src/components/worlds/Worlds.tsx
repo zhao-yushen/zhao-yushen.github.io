@@ -2,8 +2,20 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { motion } from 'motion/react';
 import Lenis from 'lenis';
 import { Stage, type Scene } from './stage';
-import { HomeWorld, ResearchWorld, IndustryWorld, PeerTraceWorld, InsightWorld, SeaWorld } from './content';
-import { BootAperture, SpatialOverview } from './SpatialOverview';
+import { afterPaint } from '../../lib/gl';
+import { HomeWorld } from './content';
+import { InsightStory } from './InsightStory';
+import { IndustryStory } from './IndustryStory';
+import { PeerStory } from './PeerStory';
+import { ResearchStory } from './ResearchStory';
+import { SeaStory } from './SeaStory';
+import { scene as sceneState } from './story';
+import { lake } from './lake';
+import { dunes } from './dunes';
+import { valley } from './valley';
+import { canyon } from './canyon';
+import { ocean } from './ocean';
+import { SpatialOverview } from './SpatialOverview';
 import { sfx } from '../../lib/sfx';
 
 export type WorldProps = { active: boolean; go: (id: string) => void };
@@ -28,8 +40,8 @@ const S = (id: string, focus: [number, number], atmo: number, extra: Partial<Sce
 });
 
 const WORLDS: World[] = [
-  { id: 'research', label: '研究', shortLabel: '研究', place: '峡谷', group: '研究', scene: S('canyon', [0.5, 0.55], 1), View: ResearchWorld },
-  { id: 'industry', label: '钨、钼产业链', shortLabel: '钨钼', place: '风沙荒原', group: '研究', scene: S('dunes', [0.55, 0.5], 2), View: IndustryWorld },
+  { id: 'research', label: '研究', shortLabel: '研究', place: '峡谷', group: '研究', scene: S('canyon', [0.5, 0.55], 1, { story: canyon }), View: ResearchStory },
+  { id: 'industry', label: '钨、钼产业链', shortLabel: '钨钼', place: '风沙荒原', group: '研究', scene: S('dunes', [0.55, 0.5], 2, { story: dunes }), View: IndustryStory },
   {
     id: 'home',
     label: '书房',
@@ -40,6 +52,7 @@ const WORLDS: World[] = [
       day: '/media/scene/studio-day-hd.webp',
       night: '/media/scene/studio-night-hd.webp',
       depth: '/media/scene/studio-depth.webp',
+      parallax: '/media/scene/studio-parallax.webp',
       focus: [0.76, 0.5],
       atmo: 0,
       clouds: true,
@@ -47,12 +60,14 @@ const WORLDS: World[] = [
     },
     View: HomeWorld,
   },
-  { id: 'peertrace', label: 'PeerTrace', shortLabel: 'PeerTrace', place: '晨光山谷', group: '产品', scene: S('valley', [0.55, 0.5], 3, { clouds: true, water: true }), View: PeerTraceWorld },
-  { id: 'insightflow', label: 'InsightFlow', shortLabel: 'InsightFlow', place: '冰川湖', group: '产品', scene: S('glacier', [0.5, 0.55], 4, { water: true }), View: InsightWorld },
-  { id: 'sea', label: 'SEA Scout', shortLabel: 'SEA', place: '月夜群岛', group: '产品', scene: S('ocean', [0.6, 0.5], 5, { water: true }), View: SeaWorld },
+  { id: 'peertrace', label: 'PeerTrace', shortLabel: 'PeerTrace', place: '晨光山谷', group: '产品', scene: S('valley', [0.55, 0.5], 3, { story: valley }), View: PeerStory },
+  { id: 'insightflow', label: 'InsightFlow', shortLabel: 'InsightFlow', place: '冰川湖', group: '产品', scene: S('glacier', [0.5, 0.55], 4, { story: lake }), View: InsightStory },
+  { id: 'sea', label: 'SEA Scout', shortLabel: 'SEA', place: '月夜群岛', group: '产品', scene: S('ocean', [0.6, 0.5], 5, { story: ocean }), View: SeaStory },
 ];
 
 const HOME = 2;
+/** Stations with a story: scrolling moves their camera through the scene instead of covering it with a sheet. */
+const storyOf = (i: number) => WORLDS[i]?.scene.story;
 const indexOf = (hash: string) => {
   const id = hash.replace('#', '');
   if (id === 'about') return HOME;
@@ -68,6 +83,7 @@ export default function Worlds() {
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const scrollers = useRef<(HTMLDivElement | null)[]>([]);
   const veil = useRef<HTMLDivElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
   const dockButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const [cur, setCur] = useState(HOME);
   const [ready, setReady] = useState(false);
@@ -77,6 +93,8 @@ export default function Worlds() {
   const [dockExpanded, setDockExpanded] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const curRef = useRef(cur);
+  const overviewRef = useRef(false);
+  overviewRef.current = overviewOpen;
 
   const T = useRef({
     from: cur,
@@ -179,18 +197,31 @@ export default function Worlds() {
     if (location.hash === '#about') pendingAbout.current = true;
 
     let stage: Stage | null = null;
-    try {
-      stage = new Stage(canvas.current!, WORLDS.map((w) => w.scene), first);
-      stage.ready.then(() => setReady(true));
-    } catch {
+    let gone = false;
+    const still = () => {
+      if (gone) return;
+      sceneState.drawn = false;
       setWebgl(false);
       setReady(true);
-    }
+    };
+    // Text and the still picture come first; the moving scene fades in over them.
+    afterPaint().then(() => {
+      if (gone) return;
+      try {
+        stage = new Stage(canvas.current!, WORLDS.map((w) => w.scene), first);
+        stage.ready.then(() => !gone && setReady(true), still);
+      } catch {
+        still();
+      }
+    });
     const ro = new ResizeObserver(() => stage?.resize());
     ro.observe(canvas.current!);
     const t0 = performance.now();
 
-    let raf = 0;
+    let before = t0,
+      raf = 0,
+      tick = 0,
+      covered = false;
     const frame = () => {
       const s = T.current,
         now = performance.now();
@@ -221,9 +252,23 @@ export default function Worlds() {
       }
 
       const intro = reduce ? 0 : Math.pow(Math.max(0, 1 - (now - t0) / 2400), 3) * 0.42;
-      const push = (i: number) => (WORLDS[i].id === 'home' ? scrollP.current[i] * 1.25 : scrollP.current[i] * 0.45);
-      const dim = s.to >= 0 ? 0 : Math.min(1, Math.max(0, (scrollP.current[c] - 0.3) / 0.65)) * 0.88;
-      stage?.render(
+      sceneState.push = intro;
+      sceneState.mx = reduce ? 0 : (stage?.pointer.sx ?? 0);
+      sceneState.my = reduce ? 0 : (stage?.pointer.sy ?? 0);
+      const dt = Math.min(0.1, (now - before) / 1000);
+      before = now;
+      for (const i of a === b ? [a] : [a, b]) {
+        const box = scrollers.current[i],
+          m = reduce ? undefined : stage?.pointer;
+        if (box) storyOf(i)?.advance(box.scrollTop / Math.max(1, box.clientHeight), dt, box.clientWidth / Math.max(1, box.clientHeight), m?.sx ?? 0, m?.sy ?? 0, reduce);
+      }
+      const push = (i: number) => storyOf(i)?.cam.push ?? scrollP.current[i] * 1.25;
+      const dim = s.to >= 0 || storyOf(c) ? 0 : Math.min(1, Math.max(0, (scrollP.current[c] - 0.3) / 0.65)) * 0.88;
+      // Behind an open dialog nothing moves; behind the reading sheet a third of the frames is plenty.
+      tick++;
+      if (tick % 12 === 0) covered = !!document.querySelector('[role="dialog"]') || overviewRef.current;
+      const resting = s.to < 0 && !s.drag && (covered || (dim > 0.86 && tick % 3 !== 0));
+      if (!resting) stage?.render(
         {
           a,
           b,
@@ -236,8 +281,12 @@ export default function Worlds() {
           dim,
         },
         reduce,
+        dim < 0.05,
       );
-      if (veil.current) veil.current.style.opacity = String(Math.min(1, scrollP.current[c] * 1.25) * (s.to >= 0 ? 0 : 1));
+      if (veil.current) veil.current.style.opacity = String(storyOf(c) || s.to >= 0 ? 0 : Math.min(1, scrollP.current[c] * 1.25));
+      // stations with a story bring their own shading
+      const shadeOf = (i: number) => (WORLDS[i].id === 'insightflow' ? 0.25 : storyOf(i) ? 0 : 1);
+      if (shade.current) shade.current.style.opacity = String(shadeOf(a) + (shadeOf(b) - shadeOf(a)) * (b === a ? 0 : t));
 
       const e = io3(Math.min(1, Math.max(0, t)));
       layers.current.forEach((el, i) => {
@@ -428,6 +477,7 @@ export default function Worlds() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      gone = true;
       stage?.destroy();
       removeEventListener('keydown', onKey);
       removeEventListener('toggle-overview', onToggleOverview);
@@ -456,7 +506,7 @@ export default function Worlds() {
     const onScroll = () => {
       const p = Math.min(1, sc.scrollTop / innerHeight);
       scrollP.current[cur] = p;
-      header?.classList.toggle('is-solid', sc.scrollTop > innerHeight * 0.16);
+      header?.classList.toggle('is-solid', !storyOf(cur) && sc.scrollTop > innerHeight * 0.16);
       if (laser) {
         const max = Math.max(1, sc.scrollHeight - sc.clientHeight);
         laser.style.transform = `scaleX(${Math.min(1, sc.scrollTop / max)})`;
@@ -540,7 +590,7 @@ export default function Worlds() {
       <canvas
         ref={canvas}
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full transition-opacity duration-1000 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${ready ? 'opacity-100' : 'opacity-0'}`}
       />
       {!ready && (
         <img
@@ -550,9 +600,9 @@ export default function Worlds() {
           style={{ objectPosition: `${WORLDS[cur].scene.focus[0] * 100}% 50%` }}
         />
       )}
-      {!webgl && <img src={WORLDS[cur].scene.day} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {!webgl && <img src={WORLDS[cur].scene.day} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${WORLDS[cur].scene.focus[0] * 100}% 50%` }} />}
 
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(9_14_24/0.76)_0%,rgb(9_14_24/0.32)_44%,rgb(9_14_24/0.08)_72%),linear-gradient(0deg,rgb(9_14_24/0.74)_0%,transparent_36%),linear-gradient(180deg,rgb(9_14_24/0.46)_0%,transparent_18%)]" />
+      <div ref={shade} className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(9_14_24/0.76)_0%,rgb(9_14_24/0.32)_44%,rgb(9_14_24/0.08)_72%),linear-gradient(0deg,rgb(9_14_24/0.74)_0%,transparent_36%),linear-gradient(180deg,rgb(9_14_24/0.46)_0%,transparent_18%)]" />
       <div ref={veil} className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(9_14_24/0.94),rgb(9_14_24/0.68))] opacity-0" />
 
       {/* Precision Optical Viewfinder Frame */}
@@ -563,9 +613,6 @@ export default function Worlds() {
         <div className="hud-corners">
           <i /><i /><i /><i />
         </div>
-        <span className="t-meta absolute bottom-1 left-6 text-[0.64rem] text-ice/45">
-          3D NORMAL RELIGHTING · OPTICAL STAGE
-        </span>
       </div>
 
       {/* World layers */}
@@ -609,7 +656,7 @@ export default function Worlds() {
             reading && !dockExpanded ? 'pointer-events-none' : 'pointer-events-auto'
           }`}
         >
-          <span className="t-meta hidden shrink-0 px-3 text-[0.65rem] text-fg/40 lg:inline">研究</span>
+          <span className="t-meta hidden shrink-0 px-3 text-[0.7rem] text-fg/40 lg:inline">研究</span>
           {WORLDS.map((w, i) => {
             const isCurrent = i === cur;
             return (
@@ -643,7 +690,7 @@ export default function Worlds() {
               </button>
             );
           })}
-          <span className="t-meta hidden shrink-0 px-3 text-[0.65rem] text-fg/40 lg:inline">产品</span>
+          <span className="t-meta hidden shrink-0 px-3 text-[0.7rem] text-fg/40 lg:inline">产品</span>
 
           {reading && (
             <button
@@ -698,14 +745,14 @@ export default function Worlds() {
       </div>
 
       <p
-        className={`t-meta pointer-events-none fixed bottom-6 right-9 z-20 hidden text-[0.65rem] text-fg/40 transition-opacity duration-500 xl:block ${
+        className={`t-meta pointer-events-none fixed bottom-6 right-9 z-20 hidden text-[0.7rem] text-fg/40 transition-opacity duration-500 xl:block ${
           reading ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        1–6 / ← → 穿梭 · M 全景 · ⌘K 终端
+        ← → 切换，M 全景，<span data-palette-key>Ctrl K</span> 索引
       </p>
 
-      {/* 3D Mission Control Overview & First-Visit Optical Boot */}
+      {/* Overview map */}
       <SpatialOverview
         open={overviewOpen}
         currentId={WORLDS[cur].id}
@@ -715,7 +762,6 @@ export default function Worlds() {
           go(id);
         }}
       />
-      <BootAperture />
     </div>
   );
 }

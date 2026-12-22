@@ -92,11 +92,11 @@ export default function GlassBridge() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-fg/10 pb-5">
         <div className="flex flex-wrap gap-x-10 gap-y-2">
           <p>
-            <span className="t-meta block text-dim">REVENUE DELTA</span>
+            <span className="t-meta block text-dim">收入变化</span>
             <span className="t-num mt-1 inline-block text-[2.2rem] text-fg">{pct(m.rev)}</span>
           </p>
           <p>
-            <span className="t-meta block text-dim">PROFIT DELTA</span>
+            <span className="t-meta block text-dim">利润变化</span>
             <span className={`t-num mt-1 inline-block text-[2.2rem] ${down ? 'text-proof' : 'text-lamp'}`}>
               {pct(m.prof)}
             </span>

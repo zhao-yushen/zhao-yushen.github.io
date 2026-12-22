@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useId, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { sfx } from '../lib/sfx';
@@ -56,6 +56,7 @@ function LensSlide({ slide, onOpen }: { slide: Slide; onOpen: () => void }) {
 }
 
 export default function SlideRail({ decks }: { decks: Deck[] }) {
+  const pillId = useId(); // one per copy: two copies sharing a layoutId would hide each other's pill
   const [deck, setDeck] = useState(0);
   const [reader, setReader] = useState<number | null>(null);
   const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
@@ -122,7 +123,7 @@ export default function SlideRail({ decks }: { decks: Deck[] }) {
             >
               {i === deck && (
                 <motion.span
-                  layoutId="deck-pill"
+                  layoutId={pillId}
                   className="absolute inset-0 rounded-full bg-lamp"
                   transition={{ type: 'spring', stiffness: 400, damping: 34 }}
                 />

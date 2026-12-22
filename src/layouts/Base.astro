@@ -5,15 +5,15 @@ import CommandPalette from '../components/CommandPalette';
 import ExecutiveDossier from '../components/ExecutiveDossier';
 import Cursor from '../components/Cursor';
 
-interface Props { title: string; description?: string; immersive?: boolean }
-const { title, immersive = false, description = '赵林涛的个人主站：行业与政策研究、可追溯的分析工具，以及三篇在审论文的议题与方法。' } = Astro.props;
+interface Props { title: string; description?: string; immersive?: boolean; hero?: string }
+const { title, immersive = false, hero = 'studio-day', description = '赵林涛的个人主站：行业与政策研究、可追溯的分析工具，以及三篇在审论文的议题与方法。' } = Astro.props;
 const currentPath = Astro.url.pathname;
 const destinations = [
-  { label: '书房 · 首页指挥舱', hint: '中枢视角', href: '/index.html' },
+  { label: '书房（首页）', hint: '首页', href: '/index.html' },
   ...works.map((w) => ({ label: w.name, hint: w.kind, href: w.links[0].href })),
-  { label: '研究议题与方法', hint: '三篇 SSCI 一区在审', href: '/research.html' },
-  { label: '利润护栏沙盘', hint: 'InsightFlow 互动利润桥', href: '/index.html#insightflow' },
-  { label: '关于我、能力雷达与履历', hint: '书房下方', href: '/index.html#about' },
+  { label: '研究议题与方法', hint: '三篇 SSCI 在审', href: '/research.html' },
+  { label: '利润沙盘', hint: 'InsightFlow 互动利润桥', href: '/index.html#insightflow' },
+  { label: '关于我、能力与履历', hint: '书房下方', href: '/index.html#about' },
   { label: 'GitHub · zhao-yushen', hint: '开源仓库', href: person.github },
 ];
 ---
@@ -26,9 +26,9 @@ const destinations = [
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content="/media/scene/studio-day.webp" />
+    <meta property="og:image" content={new URL("/media/scene/studio-day.webp", Astro.site).href} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/media/scene/studio-day-hd.webp" as="image" />
+    <link rel="preload" href={`/media/scene/${hero}-hd.webp`} as="image" fetchpriority="high" />
     <title>{title}</title>
   </head>
   <body>
@@ -52,18 +52,18 @@ const destinations = [
             id="world-status"
             data-toggle-overview
             class="status-pill hidden items-center gap-2.5 rounded-full px-4 py-1.5 transition hover:border-ice/55 sm:inline-flex"
-            aria-label="打开 3D 空间全景总览（快捷键 M）"
+            aria-label="打开全景地图（快捷键 M）"
           >
             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-ice shadow-[0_0_10px_var(--color-ice)]"></span>
             <span id="world-status-code" class="t-meta text-ice">03 / 06</span>
             <span class="h-3 w-px bg-fg/15"></span>
-            <span id="world-status-name" class="text-[0.8rem] tracking-[0.14em] text-fg/90">书房 · 云端中枢</span>
+            <span id="world-status-name" class="text-[0.8rem] tracking-[0.14em] text-fg/90">书房 · 云端</span>
             <span class="h-3 w-px bg-fg/15"></span>
-            <span class="mono text-[0.65rem] text-lamp">全景 M</span>
+            <span class="mono text-[0.7rem] text-lamp">全景 M</span>
           </button>
         ) : (
           <nav aria-label="主导航" class="nav-pill flex items-center gap-1 rounded-full p-1">
-            <a href="/index.html" class="nav-link whitespace-nowrap rounded-full px-3 py-1.5 text-[0.86rem]">地图</a>
+            <a href="/index.html" class="nav-link whitespace-nowrap rounded-full px-2.5 py-1.5 text-[0.82rem] sm:px-3 sm:text-[0.86rem]">地图</a>
             {nav.map((n) => {
               const active =
                 (n.label === '研究' && currentPath.startsWith('/research')) ||
@@ -72,7 +72,7 @@ const destinations = [
                 <a
                   href={n.href}
                   aria-current={active ? 'page' : undefined}
-                  class={`nav-link whitespace-nowrap rounded-full px-3 py-1.5 text-[0.86rem] ${active ? 'is-active' : ''}`}
+                  class={`nav-link whitespace-nowrap rounded-full px-2.5 py-1.5 text-[0.82rem] sm:px-3 sm:text-[0.86rem] ${active ? 'is-active' : ''}`}
                 >
                   {n.label}
                 </a>
@@ -95,27 +95,27 @@ const destinations = [
           <button
             type="button"
             id="sfx-toggle-btn"
-            class="hdr-btn inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.76rem] text-fg/75"
+            class="hdr-btn hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[0.76rem] text-fg/75 md:inline-flex"
             aria-pressed="false"
-            aria-label="切换精密微音效"
+            aria-label="切换界面音效"
           >
             <span id="sfx-dot" class="h-1.5 w-1.5 rounded-full bg-fg/30 transition"></span>
-            <span class="hidden md:inline">声效</span>
+            <span>声效</span>
           </button>
           <button
             type="button"
             data-open-dossier
             class="hdr-btn hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.76rem] tracking-[0.06em] text-lamp/92 md:inline-flex"
-            aria-label="打开一页纸高管档案（支持复制 Markdown / 导出 PDF）"
+            aria-label="打开个人档案（可复制 Markdown、导出 PDF）"
           >
             档案 PDF
           </button>
           {immersive && (
             <a href="/index.html#about" class="hdr-btn hidden rounded-full px-3 py-1.5 text-[0.78rem] tracking-[0.08em] text-fg/82 lg:inline-flex">关于我</a>
           )}
-          <button type="button" data-open-palette class="palette-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.78rem]" aria-label="索引、答辩与终端（Ctrl K）">
-            <span class="hidden sm:inline">终端</span>
-            <kbd class="mono rounded px-1.5 py-0.5 text-[0.66rem]">⌘K</kbd>
+          <button type="button" data-open-palette class="palette-btn inline-flex shrink-0 items-center whitespace-nowrap gap-1.5 rounded-full px-3 py-1.5 text-[0.78rem]" aria-label="索引、问答与命令行（Ctrl K）">
+            <span>索引</span>
+            <kbd data-palette-key class="mono hidden rounded px-1.5 py-0.5 text-[0.7rem] sm:inline">Ctrl K</kbd>
           </button>
         </div>
       </div>
@@ -123,11 +123,11 @@ const destinations = [
     <main id="main"><slot /></main>
     {!immersive && <footer class="relative overflow-hidden border-t border-fg/10 bg-void">
       <div class="shell relative pt-24 pb-10">
-        <div class="grid gap-10 md:grid-cols-[1fr_auto] md:items-end">
+        <div class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_auto] md:items-end">
           <p class="t-cn-display text-[clamp(2rem,3.6vw,3.1rem)] leading-snug text-fg">有值得一起研究的问题，<br />欢迎来找我。</p>
           <div class="flex flex-wrap items-center gap-2.5">
             <a class="btn btn-cyan" href={`mailto:${person.email}`}>{person.email} <span class="arrow" aria-hidden="true">↗</span></a>
-            <button type="button" data-open-dossier class="btn btn-glass">一页纸档案 PDF</button>
+            <button type="button" data-open-dossier class="btn btn-glass">个人档案 PDF</button>
             <a class="btn btn-lamp" href={person.github} target="_blank" rel="noopener noreferrer">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
           </div>
         </div>
@@ -159,6 +159,7 @@ const destinations = [
         background: rgb(14 22 38 / 0.82);
         border-color: rgb(79 209 232 / 0.24);
       }
+      .site-header.is-ink > div > a, .site-header.is-ink > a { color: #15232e; }
       .site-header.is-hidden { transform: translateY(-110%); }
       .nav-pill, .status-pill {
         background: rgb(9 14 24 / 0.52);
@@ -195,6 +196,9 @@ const destinations = [
     <script>
       import Lenis from 'lenis';
       import { isSfxEnabled, toggleSfx } from '../lib/sfx';
+      import { paletteKey } from '../lib/shortcut';
+
+      document.querySelectorAll('[data-palette-key]').forEach((el) => { el.textContent = paletteKey; });
 
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const isImmersive = document.documentElement.classList.contains('immersive');

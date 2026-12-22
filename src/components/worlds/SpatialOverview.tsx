@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { sfx } from '../../lib/sfx';
+import { paletteKey } from '../../lib/shortcut';
 
 export type PortalMeta = {
   id: string;
-  code: string;
   label: string;
   place: string;
   group: string;
@@ -17,62 +17,56 @@ export type PortalMeta = {
 export const PORTALS: PortalMeta[] = [
   {
     id: 'research',
-    code: 'RES-01',
-    label: 'SSCI 学术研究',
+    label: '学术研究',
     place: '峡谷',
     group: '学术研究',
-    kpi: '3 篇一区在审',
-    summary: 'DID / Double ML、Python×R 双路径复现与 42 部门递归 CGE',
+    kpi: '3 篇 SSCI 在审',
+    summary: '技术与劳动市场、能源政策与企业行为、经济模型与情景推演的议题与方法',
     image: '/media/scene/canyon.webp',
   },
   {
     id: 'industry',
-    code: 'RES-02',
     label: '钨、钼产业链',
     place: '风沙荒原',
     group: '行业研究',
     kpi: '2 × 14 页 PPT',
-    summary: '全球资源管控、中日贸易剪刀差、价格墙与高端靶材替代',
+    summary: '资源管控、出口管制、价格分化与高端材料替代，每页标明公开出处',
     image: '/media/scene/dunes.webp',
   },
   {
     id: 'home',
-    code: 'HUB-00',
-    label: '云端书房 · 中枢',
+    label: '云端书房',
     place: '云端',
     group: '个人总览',
-    kpi: '能力雷达 · 履历',
-    summary: '量化实证指标、五维能力雷达、AI-Native 工程管线与完整经历',
+    kpi: '履历与能力',
+    summary: '关于我、能力与作品对照、教育背景与完整经历',
     image: '/media/scene/studio-day.webp',
   },
   {
     id: 'peertrace',
-    code: 'SYS-01',
     label: 'PeerTrace',
     place: '晨光山谷',
     group: '产品工程',
-    kpi: '96.4% 精度 · 0 联网',
-    summary: '全离线财报对标引擎，90 项指标、36 项勾稽与原页红圈溯源',
+    kpi: '准确率 94.9–96.4%',
+    summary: '离线财报对标工具，约 90 项指标，每个数字都能追到年报原页',
     image: '/media/scene/valley.webp',
   },
   {
     id: 'insightflow',
-    code: 'SYS-02',
     label: 'InsightFlow',
     place: '冰川湖',
     group: '产品工程',
-    kpi: '106 万行零误差',
-    summary: '开源经营分析平台：资金河、利润桥、Monte Carlo 245 方案搜索',
+    kpi: '106 万行对账零误差',
+    summary: '开源经营分析平台：资金河、利润桥，决策前先模拟 245 个方案',
     image: '/media/scene/glacier.webp',
   },
   {
     id: 'sea',
-    code: 'SYS-03',
     label: 'SEA Scout',
     place: '月夜群岛',
     group: '产品工程',
-    kpi: '3 道风控闸门',
-    summary: 'SHA-256 快照、批量原子回滚与人工资金审批离线工作流',
+    kpi: '3 道闸门',
+    summary: '离线的跨境试销决策工具，资金动作由人审批，导入失败整批回滚',
     image: '/media/scene/ocean.webp',
   },
 ];
@@ -84,23 +78,23 @@ export const ROLE_ROUTES: Record<
   { label: string; hint: string; order: string[] }
 > = {
   all: {
-    label: '全部 6 站',
-    hint: '自由穿梭全部研究与产品空间',
+    label: '全部',
+    hint: '六站任选，左边是研究，右边是产品',
     order: [],
   },
   consulting: {
-    label: '投研 / 咨询视角',
-    hint: '推荐 3 分钟路线：钨钼深度研报 → PeerTrace 财报核验 → 书房履历与 84 页政府报告',
+    label: '投研、咨询',
+    hint: '建议先看：钨、钼产业链研究，再看 PeerTrace，最后到书房看履历',
     order: ['industry', 'peertrace', 'home'],
   },
   product: {
-    label: '数据 / AI 产品视角',
-    hint: '推荐 3 分钟路线：PeerTrace 离线引擎 → InsightFlow 106 万行分析 → SEA Scout 风控闭环',
+    label: '数据、产品',
+    hint: '建议先看：PeerTrace，再看 InsightFlow，最后看 SEA Scout',
     order: ['peertrace', 'insightflow', 'sea'],
   },
   academic: {
-    label: '学术评审视角',
-    hint: '推荐 3 分钟路线：SSCI 三篇方法实验室 → 钨钼产业链定量框架 → 书房能力雷达',
+    label: '学术',
+    hint: '建议先看：研究议题与方法，再看钨、钼产业链研究，最后到书房看履历',
     order: ['research', 'industry', 'home'],
   },
 };
@@ -158,11 +152,7 @@ export function SpatialOverview({
           {/* Header Bar */}
           <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-4 border-b border-fg/10 pb-4">
             <div>
-              <p className="t-meta flex items-center gap-2 text-ice">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ice shadow-[0_0_8px_var(--color-ice)]" />
-                SPATIAL MISSION CONTROL · 06 WORLDS
-              </p>
-              <h2 className="t-cn-display mt-1 text-[clamp(1.4rem,2.4vw,2rem)] text-white">空间全景传送门</h2>
+              <h2 className="t-cn-display text-[clamp(1.4rem,2.4vw,2rem)] text-white">全景地图</h2>
             </div>
 
             {/* Visitor Role Route Filter */}
@@ -195,7 +185,7 @@ export function SpatialOverview({
               }}
               className="btn btn-glass h-9 px-4 text-[0.8rem]"
             >
-              返回当前站 <kbd className="mono ml-1 text-[0.68rem] text-ice">ESC</kbd>
+              返回当前站 <kbd className="mono ml-1 text-[0.7rem] text-ice">Esc</kbd>
             </button>
           </div>
 
@@ -205,11 +195,10 @@ export function SpatialOverview({
               <span className="mr-2 text-ice">▸</span>
               {route.hint}
             </span>
-            <span className="mono hidden text-[0.68rem] text-dim sm:inline">CLICK ANY PORTAL TO WARP</span>
           </div>
 
           {/* 3D Portal Constellation Grid */}
-          <div className="relative z-10 mx-auto my-6 grid w-full max-w-[1320px] gap-5 [perspective:1600px] sm:grid-cols-2 lg:grid-cols-3">
+          <div className="relative z-10 mx-auto my-6 grid grid-cols-1 w-full max-w-[1320px] gap-5 [perspective:1600px] sm:grid-cols-2 lg:grid-cols-3">
             {PORTALS.map((p, idx) => {
               const isCur = p.id === currentId;
               const routePos = route.order.indexOf(p.id);
@@ -232,7 +221,7 @@ export function SpatialOverview({
                   }}
                   whileHover={{ y: -6, scale: 1.02 }}
                   transition={{ duration: 0.38, delay: idx * 0.04, ease: [0.25, 1, 0.5, 1] }}
-                  className={`group relative overflow-hidden rounded-2xl border text-left transition-colors ${
+                  className={`group relative flex flex-col justify-start overflow-hidden rounded-2xl border text-left transition-colors ${
                     routePos >= 0
                       ? 'border-lamp/75 bg-[#0c1424] shadow-[0_24px_70px_-24px_rgb(0_0_0/0.9),0_0_40px_-14px_rgb(224_180_107/0.45)]'
                       : isCur
@@ -248,17 +237,17 @@ export function SpatialOverview({
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-[#0b1220]/35 to-transparent" />
                     <div className="absolute left-3 top-3 flex items-center gap-2">
-                      <span className="mono rounded-full border border-fg/18 bg-void/75 px-2.5 py-0.5 text-[0.66rem] text-ice backdrop-blur-md">
-                        {p.code} · {p.place}
+                      <span className="mono rounded-full border border-fg/18 bg-void/75 px-2.5 py-0.5 text-[0.7rem] text-ice backdrop-blur-md">
+                        {p.place}
                       </span>
                       {isCur && (
-                        <span className="mono rounded-full bg-ice px-2 py-0.5 text-[0.64rem] font-semibold text-void">
+                        <span className="mono rounded-full bg-ice px-2 py-0.5 text-[0.7rem] font-semibold text-void">
                           当前所在
                         </span>
                       )}
                     </div>
                     {routePos >= 0 && (
-                      <span className="mono absolute right-3 top-3 rounded-full bg-lamp px-2.5 py-0.5 text-[0.68rem] font-semibold text-void shadow-[0_0_16px_rgb(224_180_107/0.75)]">
+                      <span className="mono absolute right-3 top-3 rounded-full bg-lamp px-2.5 py-0.5 text-[0.7rem] font-semibold text-void shadow-[0_0_16px_rgb(224_180_107/0.75)]">
                         推荐第 {routePos + 1} 站
                       </span>
                     )}
@@ -271,7 +260,7 @@ export function SpatialOverview({
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="font-serif text-[1.18rem] text-white group-hover:text-ice">{p.label}</h3>
                       <span className="text-[0.74rem] text-dim transition-transform group-hover:translate-x-1 group-hover:text-lamp">
-                        潜入 →
+                        进入 →
                       </span>
                     </div>
                     <p className="mt-1.5 text-[0.78rem] leading-[1.6] text-fg/74">{p.summary}</p>
@@ -282,77 +271,8 @@ export function SpatialOverview({
           </div>
 
           <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-2 border-t border-fg/10 pt-3 text-[0.72rem] text-dim">
-            <span>快捷键：M 切换全景 · ← → 横向穿梭 · ⌘K 打开极客终端</span>
-            <span className="mono">36°03&apos;N · 103°50&apos;E · LANZHOU</span>
+            <span>快捷键：M 开关全景，← → 左右切换，{paletteKey} 打开索引</span>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body,
-  );
-}
-
-/* ---------- 2. 0.9s Precision Optical Aperture Boot (once per session) ---------- */
-export function BootAperture() {
-  const reduce = useReducedMotion();
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    if (reduce) return;
-    try {
-      if (sessionStorage.getItem('zlt_boot_seen') === '1') return;
-      sessionStorage.setItem('zlt_boot_seen', '1');
-      setShow(true);
-      const t = setTimeout(() => setShow(false), 980);
-      return () => clearTimeout(t);
-    } catch {
-      return;
-    }
-  }, [reduce]);
-
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          onClick={() => setShow(false)}
-          aria-hidden="true"
-          className="fixed inset-0 z-[110] flex cursor-pointer flex-col items-center justify-center bg-[#060a12]"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.06, filter: 'blur(8px)' }}
-          transition={{ duration: 0.45, ease: [0.25, 1, 0.5, 1] }}
-        >
-          <div className="relative flex h-44 w-44 items-center justify-center">
-            <motion.div
-              className="absolute inset-0 rounded-full border border-ice/45"
-              initial={{ scale: 0.65, opacity: 0, rotate: -35 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              transition={{ duration: 0.65, ease: [0.25, 1, 0.5, 1] }}
-            />
-            <motion.div
-              className="absolute inset-4 rounded-full border border-dashed border-lamp/55"
-              initial={{ scale: 1.25, opacity: 0, rotate: 45 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
-            />
-            <motion.span
-              className="font-serif text-[2.2rem] font-light tracking-[0.25em] text-white"
-              initial={{ opacity: 0, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, filter: 'blur(0px)' }}
-              transition={{ duration: 0.45, delay: 0.1 }}
-            >
-              涛
-            </motion.span>
-          </div>
-          <motion.p
-            className="t-meta mt-5 text-[0.68rem] text-ice"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.15 }}
-          >
-            OPTICAL STAGE READY · 36°03&apos;N 103°50&apos;E
-          </motion.p>
         </motion.div>
       )}
     </AnimatePresence>,

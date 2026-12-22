@@ -29,7 +29,7 @@ function buildMarkdownDossier(): string {
     })
     .join('\n\n');
   const paperLines = r.papers
-    .map((p) => `### ${p.title}（${p.status}）\n${p.bullets.map((b) => `- ${b}`).join('\n')}`)
+    .map((p) => `### ${p.topic}（${p.status}）\n${p.bullets.map((b) => `- ${b}`).join('\n')}`)
     .join('\n\n');
   const prodLines = r.products
     .map(
@@ -62,7 +62,7 @@ function buildMarkdownDossier(): string {
     `## 政府委托研究`,
     govLines,
     ``,
-    `## 研究成果`,
+    `## 在审论文（议题与方法，题目与结果待发表后公开）`,
     paperLines,
     ``,
     `## 独立产品`,
@@ -195,10 +195,7 @@ export default function ExecutiveDossier() {
             <div className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-fg/12 bg-[#080e1a]/95 px-5 py-3 backdrop-blur-xl">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="h-2 w-2 rounded-full bg-ice shadow-[0_0_10px_var(--color-ice)]" />
-                <span className="t-meta text-ice">EXECUTIVE DOSSIER · 简历完整版</span>
-                <span className="hidden rounded-full border border-lamp/30 bg-lamp/10 px-2.5 py-0.5 text-[0.68rem] text-lamp sm:inline">
-                  白底 A4 印刷样式已就绪 · 仅展示邮箱与 GitHub
-                </span>
+                <span className="t-meta text-ice">个人档案 · 简历完整版</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -239,7 +236,7 @@ export default function ExecutiveDossier() {
                   }}
                   className="mono rounded-full border border-fg/14 px-3 py-1.5 text-[0.7rem] text-fg/68 transition hover:border-fg/35 hover:text-white"
                 >
-                  ESC 关闭
+                  关闭 Esc
                 </button>
               </div>
             </div>
@@ -247,7 +244,7 @@ export default function ExecutiveDossier() {
             {/* Printable Swiss Editorial Dossier Sheet */}
             <article className="dossier-print-sheet p-6 sm:p-8">
               {/* Top Identity Masthead */}
-              <header className="dp-border grid gap-4 border-b border-fg/12 pb-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+              <header className="dp-border grid grid-cols-1 gap-4 border-b border-fg/12 pb-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
                 <div>
                   <div className="flex flex-wrap items-baseline gap-3">
                     <h2 className="dp-ink t-cn-display text-[2.1rem] leading-none tracking-[0.14em] text-white">
@@ -276,7 +273,7 @@ export default function ExecutiveDossier() {
                   >
                     {r.githubDisplay} ↗
                   </a>
-                  <p className="dp-subtle mono whitespace-nowrap text-[0.66rem] text-fg/52">{r.portfolioDisplay}</p>
+                  <p className="dp-subtle mono whitespace-nowrap text-[0.7rem] text-fg/52">{r.portfolioDisplay}</p>
                 </div>
               </header>
 
@@ -286,20 +283,20 @@ export default function ExecutiveDossier() {
                   <div key={k.label} className="dp-card rounded-xl border border-fg/10 bg-[#0f192d]/85 px-4 py-3">
                     <p className="dp-ink font-serif text-[1.45rem] font-medium leading-none text-white">{k.value}</p>
                     <p className="dp-accent mt-1.5 text-[0.78rem] font-medium text-ice">{k.label}</p>
-                    <p className="dp-subtle mt-1 text-[0.68rem] leading-[1.45] text-fg/58">{k.note}</p>
+                    <p className="dp-subtle mt-1 text-[0.7rem] leading-[1.45] text-fg/58">{k.note}</p>
                   </div>
                 ))}
               </section>
 
               {/* Main 2-Column Resume Grid */}
-              <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
+              <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
                 {/* LEFT COLUMN: Internships + Government-Commissioned Research + Independent Products */}
                 <div className="space-y-5">
                   {/* Internships */}
                   <section>
                     <div className="dp-border mb-3 flex items-center justify-between border-b border-fg/10 pb-1.5">
                       <h3 className="dp-ink font-serif text-[1.06rem] text-white">实习经历</h3>
-                      <span className="dp-subtle mono text-[0.64rem] text-ice">INTERNSHIPS · 03</span>
+                      <span className="dp-subtle mono text-[0.7rem] text-ice">3 段</span>
                     </div>
                     <div className="space-y-3">
                       {r.internships.map((item) => (
@@ -311,7 +308,7 @@ export default function ExecutiveDossier() {
                                 {item.role}
                               </span>
                             </p>
-                            <span className="dp-subtle mono whitespace-nowrap text-[0.66rem] text-ice/85">{item.when}</span>
+                            <span className="dp-subtle mono whitespace-nowrap text-[0.7rem] text-ice/85">{item.when}</span>
                           </div>
                           {item.context && (
                             <p className="dp-subtle mt-1 text-[0.74rem] text-fg/62">{item.context}</p>
@@ -333,14 +330,14 @@ export default function ExecutiveDossier() {
                   <section>
                     <div className="dp-border mb-3 flex items-center justify-between border-b border-fg/10 pb-1.5">
                       <h3 className="dp-ink font-serif text-[1.06rem] text-white">政府委托研究</h3>
-                      <span className="dp-subtle mono text-[0.64rem] text-lamp">国家 · 省 · 市三级项目</span>
+                      <span className="dp-subtle mono text-[0.7rem] text-lamp">国家 · 省 · 市三级项目</span>
                     </div>
                     <div className="space-y-3">
                       {r.govResearch.map((g) => (
                         <div key={g.title} className="dp-card rounded-xl border border-fg/10 bg-[#0d1628]/82 p-3.5">
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <p className="dp-ink font-serif text-[0.94rem] font-medium text-white">{g.title}</p>
-                            <span className="dp-subtle mono whitespace-nowrap text-[0.66rem] text-ice/85">{g.when}</span>
+                            <span className="dp-subtle mono whitespace-nowrap text-[0.7rem] text-ice/85">{g.when}</span>
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-[0.73rem]">
                             <span className="dp-accent text-lamp">{g.role}</span>
@@ -363,7 +360,6 @@ export default function ExecutiveDossier() {
                   <section>
                     <div className="dp-border mb-3 flex items-center justify-between border-b border-fg/10 pb-1.5">
                       <h3 className="dp-ink font-serif text-[1.06rem] text-white">独立产品与工具交付</h3>
-                      <span className="dp-subtle mono text-[0.64rem] text-ice">INDEPENDENT PRODUCTS</span>
                     </div>
                     <div className="space-y-3">
                       {r.products.map((p) => (
@@ -371,14 +367,14 @@ export default function ExecutiveDossier() {
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <p className="dp-ink font-serif text-[0.94rem] font-medium text-white">{p.name}</p>
                             <div className="flex items-center gap-2">
-                              <span className="dp-pill mono rounded-full border border-ice/25 bg-ice/10 px-2 py-0.5 text-[0.63rem] text-ice">
+                              <span className="dp-pill mono rounded-full border border-ice/25 bg-ice/10 px-2 py-0.5 text-[0.7rem] text-ice">
                                 {p.badge}
                               </span>
                               {p.hash && (
                                 <button
                                   type="button"
                                   onClick={() => jumpAndClose(p.hash!)}
-                                  className="no-print mono text-[0.66rem] text-lamp hover:underline"
+                                  className="no-print mono text-[0.7rem] text-lamp hover:underline"
                                 >
                                   展台 →
                                 </button>
@@ -405,7 +401,7 @@ export default function ExecutiveDossier() {
                   <section>
                     <div className="dp-border mb-3 flex items-center justify-between border-b border-fg/10 pb-1.5">
                       <h3 className="dp-ink font-serif text-[1.06rem] text-white">教育背景</h3>
-                      <span className="dp-subtle mono text-[0.64rem] text-lamp">GPA 4.09/5.0 · 班级前二</span>
+                      <span className="dp-subtle mono text-[0.7rem] text-lamp">GPA 4.09/5.0 · 班级前二</span>
                     </div>
                     <div className="space-y-2.5">
                       {r.education.map((edu) => (
@@ -417,7 +413,7 @@ export default function ExecutiveDossier() {
                                 {edu.degree}
                               </span>
                             </p>
-                            <span className="dp-subtle mono whitespace-nowrap text-[0.66rem] text-fg/62">{edu.when}</span>
+                            <span className="dp-subtle mono whitespace-nowrap text-[0.7rem] text-fg/62">{edu.when}</span>
                           </div>
                           <ul className="mt-2 space-y-1 text-[0.76rem] leading-[1.6] text-fg/80">
                             {edu.highlights.map((h) => (
@@ -431,22 +427,22 @@ export default function ExecutiveDossier() {
                     </div>
                   </section>
 
-                  {/* Full Research Papers (Disclosed strictly inside Dossier modal per user instruction) */}
+                  {/* Papers under review: topics and methods only, titles and results withheld until publication */}
                   <section>
                     <div className="dp-border mb-3 flex items-center justify-between border-b border-fg/10 pb-1.5">
-                      <h3 className="dp-ink font-serif text-[1.06rem] text-white">研究成果</h3>
-                      <span className="dp-subtle mono text-[0.64rem] text-ice">3 篇 SSCI 在审（2 篇独作）</span>
+                      <h3 className="dp-ink font-serif text-[1.06rem] text-white">在审论文</h3>
+                      <span className="dp-subtle mono text-[0.7rem] text-ice">议题与方法 · 题目待发表后公开</span>
                     </div>
                     <div className="space-y-2.5">
                       {r.papers.map((p, idx) => (
-                        <div key={p.title} className="dp-card rounded-xl border border-fg/10 bg-[#0d1628]/82 p-3.5">
+                        <div key={p.topic} className="dp-card rounded-xl border border-fg/10 bg-[#0d1628]/82 p-3.5">
                           <div className="flex items-start justify-between gap-2">
                             <p className="dp-ink font-serif text-[0.93rem] font-medium leading-snug text-white">
-                              <span className="dp-accent mono mr-1.5 text-[0.68rem] text-lamp">0{idx + 1}</span>
-                              {p.title}
+                              <span className="dp-accent mono mr-1.5 text-[0.7rem] text-lamp">0{idx + 1}</span>
+                              {p.topic}
                             </p>
                           </div>
-                          <p className="dp-pill mt-1.5 inline-block rounded-full border border-ice/25 bg-ice/10 px-2 py-0.5 text-[0.65rem] text-ice">
+                          <p className="dp-pill mt-1.5 inline-block rounded-full border border-ice/25 bg-ice/10 px-2 py-0.5 text-[0.7rem] text-ice">
                             {p.status}
                           </p>
                           <ul className="mt-2 space-y-1.5 text-[0.76rem] leading-[1.6] text-fg/80">
@@ -465,7 +461,6 @@ export default function ExecutiveDossier() {
                   <section>
                     <div className="dp-border mb-3 flex items-center justify-between border-b border-fg/10 pb-1.5">
                       <h3 className="dp-ink font-serif text-[1.06rem] text-white">专业技能与证书</h3>
-                      <span className="dp-subtle mono text-[0.64rem] text-ice">SKILLS &amp; CERTIFICATIONS</span>
                     </div>
                     <div className="dp-card space-y-2.5 rounded-xl border border-fg/10 bg-[#0d1628]/82 p-3.5">
                       {r.skills.map((s) => (
@@ -482,10 +477,10 @@ export default function ExecutiveDossier() {
               {/* Footer Stamp */}
               <footer className="dp-border mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-fg/12 pt-3 text-[0.72rem]">
                 <p className="dp-muted text-fg/70">
-                  联系方式：{r.email} · {r.githubDisplay}（手机号已按隐私偏好隐藏）
+                  联系方式：{r.email} · {r.githubDisplay}（手机号请邮件索取）
                 </p>
-                <span className="dp-subtle mono text-[0.64rem] text-fg/48">
-                  VERIFIED RESUME DOSSIER · 2026
+                <span className="dp-subtle mono text-[0.7rem] text-fg/48">
+                  {r.portfolioDisplay}
                 </span>
               </footer>
             </article>

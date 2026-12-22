@@ -25,7 +25,7 @@ const FIRMS: FirmData[] = [
     name: '贵州茅台',
     code: '600519.SH',
     rev: { v: 168838, text: '168,838', delta: '−1.2%' },
-    roe: { v: 32.5, text: '32.5%', delta: '−9.7pct' },
+    roe: { v: 32.5, text: '32.5%', delta: '−9.7%' },
     gm: { v: 91.2, text: '91.2%', delta: '−0.8pct' },
     npm: { v: 48.8, text: '48.8%', delta: '−1.7pct' },
     netProfit: '82,320 百万元',
@@ -54,10 +54,10 @@ const FIRMS: FirmData[] = [
 ];
 
 const METRICS: { id: MetricKey; label: string; unit: string; max: number; insight: string }[] = [
-  { id: 'rev', label: '营业收入', unit: '百万元', max: 175000, insight: '贵州茅台体量断层领先（16.88 万百万），五粮液 2025 年收入回撤 54.6% 为本期最大结构变化。' },
-  { id: 'roe', label: '加权平均 ROE', unit: '报告口径 %', max: 36, insight: '杜邦回报显著分化：茅台 32.5%、泸州老窖 22.7%，五粮液随净利率下探回落至 6.9%。' },
-  { id: 'gm', label: '毛利率', unit: '%', max: 100, insight: '三家高端白酒毛利均站稳 77% 以上，五粮液毛利率逆势微升 +0.5pct，体现产品底盘韧性。' },
-  { id: 'npm', label: '归母净利率', unit: '%', max: 55, insight: '茅台（48.8%）与泸州老窖（42.1%）费用管控稳定，归母净利率与五粮液（22.1%）拉开梯度。' },
+  { id: 'rev', label: '营业收入', unit: '百万元', max: 175000, insight: '贵州茅台收入约 1,688 亿元，体量明显领先；五粮液收入下降 54.6%，是这一期最大的变化。' },
+  { id: 'roe', label: '加权平均 ROE', unit: '报告口径 %', max: 36, insight: '回报明显分化：茅台 32.5%、泸州老窖 22.7%，五粮液降到 6.9%。变动为相对上年的百分比。' },
+  { id: 'gm', label: '毛利率', unit: '%', max: 100, insight: '三家毛利率都在 77% 以上。五粮液收入大幅下降，毛利率仍上升 0.5 个百分点。' },
+  { id: 'npm', label: '归母净利率', unit: '%', max: 55, insight: '茅台 48.8%、泸州老窖 42.1%，都只比上年低不到 2 个百分点；五粮液 22.1%，下降 13.6 个百分点。' },
 ];
 
 export function PeerTraceCompareChart() {
@@ -70,8 +70,8 @@ export function PeerTraceCompareChart() {
     <div className="bento-card glow-edge tech-grid p-6" data-no-drag>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 pb-4">
         <div>
-          <span className="t-meta text-ice">VERBATIM OUTPUT · 2025 ANNUAL REPORTS</span>
-          <h4 className="mt-1 font-serif text-[1.16rem] text-white">三家上市公司真实对标数据仪</h4>
+          <span className="t-meta text-ice">数据来自 2025 年年度报告</span>
+          <h4 className="mt-1 font-serif text-[1.16rem] text-white">茅台、五粮液、泸州老窖对标</h4>
         </div>
         <div role="tablist" aria-label="切换财务对标维度" className="flex flex-wrap gap-1.5">
           {METRICS.map((it) => {
@@ -97,7 +97,7 @@ export function PeerTraceCompareChart() {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
+      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
         {/* Horizontal Spring Bars */}
         <div className="space-y-4">
           {FIRMS.map((firm, idx) => {
@@ -120,8 +120,8 @@ export function PeerTraceCompareChart() {
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="flex items-baseline gap-2.5">
-                    <span className="font-serif text-[1rem] text-white">{firm.name}</span>
-                    <span className="mono text-[0.68rem] text-dim">{firm.code}</span>
+                    <span className="whitespace-nowrap font-serif text-[1rem] text-white">{firm.name}</span>
+                    <span className="mono hidden text-[0.7rem] text-dim sm:inline">{firm.code}</span>
                   </div>
                   <div className="flex items-baseline gap-2.5">
                     <span className={`mono text-[0.72rem] ${isPos ? 'text-ice' : 'text-proof/90'}`}>{datum.delta}</span>
@@ -155,8 +155,8 @@ export function PeerTraceCompareChart() {
         <div className="flex flex-col justify-between rounded-xl border border-fg/12 bg-[#080f1d]/90 p-5">
           <div>
             <div className="flex items-baseline justify-between">
-              <span className="t-meta text-lamp">COMPANY PROFILE</span>
-              <span className="mono text-[0.68rem] text-ice">{f.code}</span>
+              <span className="t-meta text-lamp">单家公司</span>
+              <span className="mono text-[0.7rem] text-ice">{f.code}</span>
             </div>
             <p className="mt-1 font-serif text-[1.4rem] text-white">{f.name}</p>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-[0.78rem]">
@@ -169,14 +169,14 @@ export function PeerTraceCompareChart() {
                 ['资产总额', f.assets],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-lg border border-fg/8 bg-void/70 px-3 py-2">
-                  <dt className="text-[0.68rem] text-dim">{k}</dt>
+                  <dt className="text-[0.7rem] text-dim">{k}</dt>
                   <dd className="num mt-0.5 font-medium text-fg">{v}</dd>
                 </div>
               ))}
             </dl>
           </div>
-          <p className="mono mt-4 border-t border-fg/10 pt-3 text-[0.66rem] text-dim">
-            单位：百万元 / % · 摘自 PeerTrace 2025 年报留出实测界面（36/36 勾稽通过）
+          <p className="mono mt-4 border-t border-fg/10 pt-3 text-[0.7rem] text-dim">
+            单位：百万元 / % · 摘自 PeerTrace 核对界面，勾稽校验 36/36 通过
           </p>
         </div>
       </div>
@@ -218,17 +218,17 @@ export function InsightCashRiver() {
     <div className="bento-card glow-edge tech-grid p-6" data-no-drag>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fg/10 pb-4">
         <div>
-          <span className="t-meta text-ice">INTERACTIVE CASH RIVER · 模拟演示账本 2025 Q4</span>
-          <h4 className="mt-1 font-serif text-[1.16rem] text-white">零售资金河动态下钻（悬停或点击任一支出支流）</h4>
+          <span className="t-meta text-ice">模拟账本，2025 年第四季度</span>
+          <h4 className="mt-1 font-serif text-[1.16rem] text-white">一家零售店的钱流去了哪里</h4>
         </div>
         <div className="flex items-center gap-4 text-right">
           <div>
-            <span className="mono block text-[0.64rem] text-dim">商品毛额</span>
+            <span className="mono block text-[0.7rem] text-dim">商品毛额</span>
             <span className="t-num text-[1.35rem] text-ice">£1.76M</span>
           </div>
           <span className="text-fg/25">→</span>
           <div>
-            <span className="mono block text-[0.64rem] text-dim">贡献利润 (30.8%)</span>
+            <span className="mono block text-[0.7rem] text-dim">贡献利润 (30.8%)</span>
             <span className="t-num text-[1.35rem] text-lamp">£493.9K</span>
           </div>
         </div>
@@ -322,8 +322,8 @@ export function InsightCashRiver() {
           })}
 
           {/* Start & End Labels */}
-          <text x="26" y="15" className="fill-ice font-mono text-[10px]">GROSS £1.76M</text>
-          <text x="738" y="15" textAnchor="end" className="fill-lamp font-mono text-[10px]">PROFIT £493.9K (30.8%)</text>
+          <text x="26" y="15" className="fill-ice font-mono text-[10px]">商品毛额 £1.76M</text>
+          <text x="738" y="15" textAnchor="end" className="fill-lamp font-mono text-[10px]">贡献利润 £493.9K（30.8%）</text>
         </svg>
       </div>
 
@@ -397,7 +397,7 @@ export function DeckCatalogReader() {
   let offset = 0;
   return (
     <>
-      <div className="grid gap-5 md:grid-cols-2" data-no-drag>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2" data-no-drag>
         {decks.map((d) => {
           const baseOffset = offset;
           offset += d.slides.length;
@@ -424,7 +424,7 @@ export function DeckCatalogReader() {
                         P{String(i + 3).padStart(2, '0')}
                       </span>
                       <span className="flex-1">{s.title}</span>
-                      <span className="mono shrink-0 text-[0.68rem] text-ice opacity-0 transition group-hover:opacity-100">
+                      <span className="mono shrink-0 text-[0.7rem] text-ice opacity-0 transition group-hover:opacity-100">
                         精读 ↗
                       </span>
                     </button>
@@ -549,12 +549,12 @@ export function DeckCatalogReader() {
    4. Visitor 30-Second Role Fast-Track Bar (for Studio Sheet)
    ============================================================================ */
 const WORLD_LABELS: Record<string, string> = {
-  research: 'SSCI 研究实验室',
-  industry: '钨·钼深度研报',
-  home: '书房 · 履历与报告',
-  peertrace: 'PeerTrace 财报引擎',
+  research: '研究议题与方法',
+  industry: '钨、钼产业链研究',
+  home: '书房：履历与能力',
+  peertrace: 'PeerTrace 财报对标',
   insightflow: 'InsightFlow 经营分析',
-  sea: 'SEA Scout 风控流',
+  sea: 'SEA Scout 试销决策',
 };
 
 export function RoleFastTrackBar({ go }: { go: (id: string) => void }) {
@@ -565,8 +565,7 @@ export function RoleFastTrackBar({ go }: { go: (id: string) => void }) {
     <div className="bento-card glow-edge flex flex-col gap-4 p-5 sm:p-6" data-no-drag>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="t-meta text-ice">30-SECOND GUIDED TOUR</span>
-          <p className="mt-0.5 font-serif text-[1.12rem] text-white">按你的来访视角，一键直达最相关的 3 站</p>
+          <p className="font-serif text-[1.12rem] text-white">按你关心的方向，先看这三站</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(['consulting', 'product', 'academic'] as const).map((r) => (
@@ -587,7 +586,7 @@ export function RoleFastTrackBar({ go }: { go: (id: string) => void }) {
         </div>
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {route.order.map((id, idx) => (
           <button
             key={`${role}-${id}`}
@@ -599,7 +598,7 @@ export function RoleFastTrackBar({ go }: { go: (id: string) => void }) {
             className="group flex items-center justify-between rounded-xl border border-fg/12 bg-void/65 px-4 py-3 text-left transition hover:border-ice/60 hover:bg-ice/[0.08]"
           >
             <div>
-              <span className="mono text-[0.65rem] text-lamp">STOP 0{idx + 1}</span>
+              <span className="text-[0.72rem] text-lamp">第 {idx + 1} 站</span>
               <p className="mt-0.5 text-[0.88rem] font-medium text-white group-hover:text-ice">{WORLD_LABELS[id]}</p>
             </div>
             <span className="text-fg/40 transition group-hover:translate-x-0.5 group-hover:text-ice">→</span>

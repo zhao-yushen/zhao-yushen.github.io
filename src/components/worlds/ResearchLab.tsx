@@ -1,268 +1,234 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { motion } from 'motion/react';
 import { research } from '../../data/site';
 import { sfx } from '../../lib/sfx';
 
-// Interactive methodology lab for the 3 under-review SSCI papers.
-// Supports `wide` panoramic stage (for ResearchWorld hero: left 3-topic selector synced with right live visualizer)
-// and compact mode (for standalone research.html).
+// Teaches how to read the methods behind the three papers under review.
+// Everything drawn here is simulated or conceptual: no estimate from the papers appears on this site.
+// `wide` is the ResearchWorld hero (topic list + visualizer); the compact form is used on research.html.
 
 const TABS = [
-  { id: 'labor', code: '01', label: 'DID / 事件研究', area: '技术与劳动市场' },
-  { id: 'energy', code: '02', label: 'Python × R 双路径', area: '能源政策与企业行为' },
-  { id: 'cge', code: '03', label: '42 部门动态 CGE', area: '经济模型与情景推演' },
+  { id: 'labor', label: '怎么读事件研究' },
+  { id: 'energy', label: '双路径复现' },
+  { id: 'cge', label: '政策怎样传导' },
 ] as const;
 
-const EVENT_SERIES = {
-  high: {
-    pts: [0.02, -0.01, 0.03, 0, 0.24, 0.42, 0.56, 0.65],
-    ci: [0.12, 0.11, 0.1, 0, 0.13, 0.14, 0.15, 0.16],
-    desc: 't < 0 事前趋势围绕零轴波动满足平行趋势假定；扩散冲击后逐期显现异质性分化（CPS × O*NET 关联框架）。',
+/* Simulated series: three textbook situations, not results. */
+const EVENT_CASES = {
+  hold: {
+    label: '前期平稳',
+    pts: [0.02, -0.03, 0.02, 0, 0.2, 0.34, 0.45, 0.52],
+    ci: [0.1, 0.1, 0.09, 0, 0.11, 0.12, 0.13, 0.14],
+    verdict: '可以继续往下检验',
+    note: '冲击之前，各期的置信区间都包含零，两组走势接近。这时冲击之后出现的差距，才有资格讨论是不是冲击带来的。',
   },
-  dml: {
-    pts: [0.01, 0.02, -0.01, 0, 0.21, 0.37, 0.49, 0.58],
-    ci: [0.1, 0.09, 0.09, 0, 0.11, 0.12, 0.12, 0.13],
-    desc: '交叉拟合去偏机器学习（DML）控制高维协变量与非线性混淆，并与 RIF 分位数回归交叉检验尾部影响。',
+  pre: {
+    label: '前期已有趋势',
+    pts: [-0.2, -0.14, -0.07, 0, 0.12, 0.23, 0.35, 0.46],
+    ci: [0.05, 0.05, 0.05, 0, 0.08, 0.09, 0.1, 0.11],
+    verdict: '不能归因于冲击',
+    note: '冲击之前差距就在单向变化。之后的上升很可能只是旧趋势的延续，这时下因果结论是错的，需要换对照组或换设计。',
+  },
+  null: {
+    label: '看不出效应',
+    pts: [0.02, -0.02, 0.01, 0, 0.03, -0.02, 0.04, 0.01],
+    ci: [0.1, 0.1, 0.09, 0, 0.12, 0.13, 0.14, 0.15],
+    verdict: '还要看统计功效',
+    note: '冲击前后都包含零。没有发现效应也要如实报告，并说明样本能检测到多大的效应，把“没有影响”和“看不出来”分开。',
   },
 } as const;
+type EventCase = keyof typeof EVENT_CASES;
 
-const ROBUST_MODES = [
-  { id: 'base', label: '基准识别', py: 'fixest-equiv / statsmodels', r: 'fixest::feols()', note: '设施级面板冻结后，Python 与 R 独立编写脚本复现，核对会计口径与标准误。' },
-  { id: 'placebo', label: '安慰剂检验', py: '500x random treatment', r: '500x permutation', note: '随机抽签分配虚拟政策时点与受控设施，验证效应分布收敛于零均值。' },
-  { id: 'loo', label: '留一法 (LOO)', py: 'drop-industry iter', r: 'leave-one-cluster', note: '逐行业/逐设施剔除重估，排查单一极端排放体对整体估计的杠杆干扰。' },
+const CHECKS = [
+  { id: 'base', label: '独立复现', py: '按同一份口径说明写一遍估计脚本', r: '不看前者，再写一遍估计脚本', ask: '两边的主要估计一致吗？', note: '数据冻结之后再估计。两条路径各写各的，能排除单个脚本的静默错误和软件默认口径的差异。' },
+  { id: 'placebo', label: '安慰剂检验', py: '把处理时点或处理对象随机打乱', r: '同样打乱，重复估计', ask: '假的政策也能得到同样大的效应吗？', note: '如果随机安排的“政策”也能得到差不多大的效应，原来的识别就站不住。' },
+  { id: 'loo', label: '留一法', py: '每次去掉一个对象，重新估计', r: '同样逐个去掉，重新估计', ask: '去掉哪一个，结论会变？', note: '看结论是不是被个别极端样本带着走。去掉任何一个都不改变判断，才算稳。' },
 ] as const;
 
-const CGE_RECYCLE = {
-  household: { label: '居民转移返还', energy: -24, mfg: -9, service: +14, note: '将税收收入定向返还居民，缓冲消费收缩并拉动低排放服务业需求。' },
-  firm: { label: '企业减税降负', energy: -20, mfg: +5, service: +7, note: '通过降低生产侧税负对冲成本冲击，缓解资本密集型制造部门压力。' },
-  green: { label: '绿色技术补贴', energy: -31, mfg: +3, service: +11, note: '引导嵌套 CES 生产函数向清洁要素替代，长期动态减排与产出弹性更优。' },
+const RECYCLE = {
+  household: { label: '返还家庭', path: ['居民可支配收入', '消费需求'] },
+  firm: { label: '减轻企业税负', path: ['企业生产成本', '产出与就业'] },
+  green: { label: '投向绿色投资', path: ['资本存量', '长期产能'] },
 } as const;
+
+const SimTag = ({ children }: { children: string }) => (
+  <span className="shrink-0 rounded-full border border-lamp/55 bg-lamp/12 px-3 py-1 text-[0.76rem] text-lamp">{children}</span>
+);
+
+const chip = (on: boolean) =>
+  `rounded-full border px-3 py-1 text-[0.76rem] transition ${
+    on ? 'border-ice/60 bg-ice/16 text-ice' : 'border-fg/14 text-fg/72 hover:border-fg/35 hover:text-fg'
+  }`;
 
 export default function ResearchLab({ wide = false }: { wide?: boolean }) {
+  const pillId = useId(); // one per copy: two copies sharing a layoutId would hide each other's pill
   const [tab, setTab] = useState<0 | 1 | 2>(0);
-  const [didMode, setDidMode] = useState<'high' | 'dml'>('high');
-  const [robust, setRobust] = useState<0 | 1 | 2>(0);
-  const [recycle, setRecycle] = useState<'household' | 'firm' | 'green'>('household');
-  const [taxRate, setTaxRate] = useState(2);
+  const [evCase, setEvCase] = useState<EventCase>('hold');
+  const [check, setCheck] = useState<0 | 1 | 2>(0);
+  const [recycle, setRecycle] = useState<keyof typeof RECYCLE>('household');
 
-  const ev = EVENT_SERIES[didMode];
-  const rb = ROBUST_MODES[robust];
-  const cg = CGE_RECYCLE[recycle];
-  const scale = taxRate * 0.65 + 0.35;
+  const ev = EVENT_CASES[evCase];
+  const ck = CHECKS[check];
+  const X = (i: number) => 48 + i * 48;
+  const Y = (v: number) => 92 - v * 104;
 
   const visualizer = (
     <div className="p-4 sm:p-5">
       {tab === 0 && (
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="t-meta text-ice">EVENT STUDY · CPS × O*NET</p>
-              <p className="mt-0.5 text-[0.86rem] text-white">事前平行趋势与冲击后动态识别框架</p>
-            </div>
-            <div className="inline-flex rounded-full border border-fg/14 bg-void/70 p-0.5 text-[0.7rem]">
-              {(
-                [
-                  ['high', 'DID 基准'],
-                  ['dml', 'Double ML'],
-                ] as const
-              ).map(([k, lbl]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => {
-                    sfx.tick();
-                    setDidMode(k);
-                  }}
-                  className={`rounded-full px-2.5 py-0.5 transition ${
-                    didMode === k ? 'bg-lamp font-medium text-void' : 'text-fg/70 hover:text-fg'
-                  }`}
-                >
-                  {lbl}
-                </button>
-              ))}
-            </div>
+            <p className="font-serif text-[1.02rem] text-white">怎么读一张事件研究图</p>
+            <SimTag>模拟数据，不是论文结果</SimTag>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="切换模拟情形">
+            {(Object.keys(EVENT_CASES) as EventCase[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={evCase === k}
+                onClick={() => {
+                  sfx.tick();
+                  setEvCase(k);
+                }}
+                className={chip(evCase === k)}
+              >
+                {EVENT_CASES[k].label}
+              </button>
+            ))}
           </div>
 
-          <div className="mt-3 rounded-xl border border-fg/12 bg-[#080e1a]/90 p-3">
-            <svg viewBox="0 0 420 140" className="w-full" role="img" aria-label="事件研究法平行趋势示意图">
-              <line x1="32" y1="96" x2="404" y2="96" stroke="rgba(241,245,249,0.22)" strokeDasharray="4 4" />
-              <line x1="198" y1="12" x2="198" y2="118" stroke="rgba(224,180,107,0.55)" strokeDasharray="3 3" />
-              <text x="204" y="21" className="fill-lamp font-mono text-[9px]">SHOCK t=0</text>
-              <text x="8" y="99" className="fill-dim font-mono text-[9px]">0.0</text>
+          <div className="mt-2.5 rounded-xl border border-fg/12 bg-[#080e1a]/90 p-3">
+            <svg viewBox="0 0 420 148" className="w-full" role="img" aria-label={`模拟的事件研究图：${ev.label}。${ev.verdict}`}>
+              <rect x="32" y="10" width="160" height="118" fill="rgba(79,209,232,0.05)" />
+              <line x1="32" y1={Y(0)} x2="404" y2={Y(0)} stroke="rgba(241,245,249,0.28)" strokeDasharray="4 4" />
+              <line x1={X(3)} y1="10" x2={X(3)} y2="128" stroke="rgba(224,180,107,0.6)" strokeDasharray="3 3" />
+              <text x={X(3) + 6} y="20" className="fill-lamp text-[10px]">冲击发生</text>
+              <text x="38" y="20" className="fill-ice text-[10px]">先看这一段</text>
+              <text x="22" y={Y(0) + 3} textAnchor="middle" className="fill-dim text-[10px]">0</text>
               <motion.path
-                d={ev.pts.map((v, i) => `${i === 0 ? 'M' : 'L'} ${48 + i * 48} ${96 - v * 102}`).join(' ')}
                 fill="none"
                 stroke="var(--color-ice)"
                 strokeWidth="2"
                 initial={false}
-                animate={{ d: ev.pts.map((v, i) => `${i === 0 ? 'M' : 'L'} ${48 + i * 48} ${96 - v * 102}`).join(' ') }}
+                animate={{ d: ev.pts.map((v, i) => `${i === 0 ? 'M' : 'L'} ${X(i)} ${Y(v)}`).join(' ') }}
                 transition={{ type: 'spring', stiffness: 180, damping: 24 }}
               />
-              {ev.pts.map((v, i) => {
-                const x = 48 + i * 48;
-                const y = 96 - v * 102;
-                const err = ev.ci[i] * 102;
-                const label = i < 3 ? `t−${3 - i}` : i === 3 ? 't0' : `t+${i - 3}`;
-                return (
-                  <g key={label}>
-                    {err > 0 && (
-                      <motion.line
-                        x1={x}
-                        x2={x}
-                        animate={{ y1: y - err, y2: y + err }}
-                        stroke="rgba(79,209,232,0.42)"
-                        strokeWidth="1.5"
-                        transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                      />
-                    )}
-                    <motion.circle
-                      cx={x}
-                      animate={{ cy: y }}
-                      r={i >= 4 ? 4 : 3}
-                      fill={i >= 4 ? 'var(--color-lamp)' : 'var(--color-ice)'}
-                      transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                    />
-                    <text x={x} y="132" textAnchor="middle" className="fill-dim font-mono text-[9px]">
-                      {label}
-                    </text>
-                  </g>
-                );
-              })}
+              {ev.pts.map((v, i) => (
+                <g key={i}>
+                  <motion.line
+                    x1={X(i)}
+                    x2={X(i)}
+                    initial={false}
+                    animate={{ y1: Y(v + ev.ci[i]), y2: Y(v - ev.ci[i]) }}
+                    stroke="rgba(79,209,232,0.5)"
+                    strokeWidth="1.5"
+                    transition={{ type: 'spring', stiffness: 180, damping: 24 }}
+                  />
+                  <motion.circle
+                    cx={X(i)}
+                    r={i > 3 ? 4 : 3}
+                    initial={false}
+                    animate={{ cy: Y(v) }}
+                    fill={i > 3 ? 'var(--color-lamp)' : 'var(--color-ice)'}
+                    transition={{ type: 'spring', stiffness: 180, damping: 24 }}
+                  />
+                  <text x={X(i)} y="142" textAnchor="middle" className="fill-dim text-[10px]">
+                    {i < 3 ? `前 ${3 - i} 期` : i === 3 ? '当期' : `后 ${i - 3} 期`}
+                  </text>
+                </g>
+              ))}
             </svg>
           </div>
-          <p className="mt-2.5 text-[0.75rem] leading-[1.6] text-fg/78">{ev.desc}</p>
+          <p className="mt-2.5 text-[0.82rem] leading-[1.65] text-fg/84">
+            <span className="mr-2 text-lamp">{ev.verdict}。</span>
+            {ev.note}
+          </p>
         </div>
       )}
 
       {tab === 1 && (
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="t-meta text-ice">DUAL-PATH REPLICATION · SAFEGUARD MECHANISM</p>
-              <p className="mt-0.5 text-[0.86rem] text-white">数据冻结后 Python × R 双路径独立复现</p>
-            </div>
-            <div className="flex gap-1">
-              {ROBUST_MODES.map((m, i) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    sfx.tick();
-                    setRobust(i as 0 | 1 | 2);
-                  }}
-                  className={`rounded-full border px-2.5 py-0.5 text-[0.7rem] transition ${
-                    robust === i ? 'border-ice/60 bg-ice/16 text-ice' : 'border-fg/12 text-fg/68 hover:text-fg'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+            <p className="font-serif text-[1.02rem] text-white">同一份冻结数据，写两遍，再互相核对</p>
+            <SimTag>流程示意</SimTag>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="切换检验方法">
+            {CHECKS.map((m, i) => (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={check === i}
+                onClick={() => {
+                  sfx.tick();
+                  setCheck(i as 0 | 1 | 2);
+                }}
+                className={chip(check === i)}
+              >
+                {m.label}
+              </button>
+            ))}
           </div>
 
-          <div className="mt-3.5 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-ice/30 bg-[#080f1d] p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="mono text-[0.72rem] text-ice">PATH A · PYTHON</span>
-                <span className="mono text-[0.65rem] text-ice/80">HASH LOCKED</span>
+          <div className="mt-3 rounded-xl border border-fg/12 bg-[#080e1a]/90 p-4">
+            <p className="mx-auto w-fit rounded-lg border border-fg/18 bg-void/70 px-4 py-2 text-[0.82rem] text-fg/88">冻结后的设施级面板与会计口径</p>
+            <svg viewBox="0 0 400 26" preserveAspectRatio="none" className="h-6 w-full" aria-hidden="true">
+              <motion.path key={`a-${ck.id}`} d="M200 0 V9 H100 V26" fill="none" stroke="var(--color-ice)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45 }} />
+              <motion.path key={`b-${ck.id}`} d="M200 0 V9 H300 V26" fill="none" stroke="var(--color-lamp)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45 }} />
+            </svg>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-ice/35 bg-ice/[0.06] px-3.5 py-2.5">
+                <p className="text-[0.88rem] text-ice">Python</p>
+                <p className="mt-1 text-[0.8rem] leading-[1.6] text-fg/82">{ck.py}</p>
               </div>
-              <p className="mono mt-2 text-[0.75rem] text-fg/90">{rb.py}</p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-fg/10">
-                <motion.div key={`py-${rb.id}`} initial={{ width: 0 }} animate={{ width: '100%' }} transition={{ duration: 0.65 }} className="h-full bg-ice" />
-              </div>
-            </div>
-            <div className="rounded-xl border border-lamp/30 bg-[#080f1d] p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="mono text-[0.72rem] text-lamp">PATH B · R LANG</span>
-                <span className="mono text-[0.65rem] text-lamp/80">INDEPENDENT</span>
-              </div>
-              <p className="mono mt-2 text-[0.75rem] text-fg/90">{rb.r}</p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-fg/10">
-                <motion.div key={`r-${rb.id}`} initial={{ width: 0 }} animate={{ width: '100%' }} transition={{ duration: 0.65, delay: 0.1 }} className="h-full bg-lamp" />
+              <div className="rounded-lg border border-lamp/40 bg-lamp/[0.06] px-3.5 py-2.5">
+                <p className="text-[0.88rem] text-lamp">R</p>
+                <p className="mt-1 text-[0.8rem] leading-[1.6] text-fg/82">{ck.r}</p>
               </div>
             </div>
+            <svg viewBox="0 0 400 26" preserveAspectRatio="none" className="h-6 w-full" aria-hidden="true">
+              <motion.path key={`c-${ck.id}`} d="M100 0 V17 H200 V26" fill="none" stroke="var(--color-ice)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.3 }} />
+              <motion.path key={`d-${ck.id}`} d="M300 0 V17 H200 V26" fill="none" stroke="var(--color-lamp)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.3 }} />
+            </svg>
+            <p className="mx-auto w-fit rounded-lg border border-fg/22 bg-void/80 px-4 py-2 text-center font-serif text-[0.92rem] text-white">{ck.ask}</p>
           </div>
-
-          <div className="mt-3 flex items-center justify-between rounded-xl border border-ice/25 bg-ice/[0.07] px-4 py-2 text-[0.75rem]">
-            <span className="mono text-ice">✓ CROSS-CHECK DIFF = 0.0000 · 口径与稳健性一致</span>
-            <span className="mono text-fg/65">{rb.label}</span>
-          </div>
-          <p className="mt-2.5 text-[0.75rem] leading-[1.6] text-fg/78">{rb.note}</p>
+          <p className="mt-2.5 text-[0.82rem] leading-[1.65] text-fg/84">{ck.note}</p>
         </div>
       )}
 
       {tab === 2 && (
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="t-meta text-ice">42-SECTOR RECURSIVE DYNAMIC CGE · NESTED CES</p>
-              <p className="mt-0.5 text-[0.86rem] text-white">税率路径与收入返还机制传导示意</p>
-            </div>
-            <div className="flex items-center gap-1.5 text-[0.7rem]">
-              <span className="text-dim">强度</span>
-              {[1, 2, 3].map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => {
-                    sfx.tick();
-                    setTaxRate(lvl);
-                  }}
-                  className={`mono rounded-md border px-2 py-0.5 ${
-                    taxRate === lvl ? 'border-lamp bg-lamp font-semibold text-void' : 'border-fg/14 text-fg/70'
-                  }`}
-                >
-                  T{lvl}
-                </button>
-              ))}
-            </div>
+            <p className="font-serif text-[1.02rem] text-white">一次税率调整，怎样传到整个经济</p>
+            <SimTag>机制示意，不含模拟结果</SimTag>
           </div>
-
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {(Object.keys(CGE_RECYCLE) as Array<keyof typeof CGE_RECYCLE>).map((k) => (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label="切换税收去向">
+            <span className="mr-1 text-[0.78rem] text-fg/62">新增税收的去向</span>
+            {(Object.keys(RECYCLE) as (keyof typeof RECYCLE)[]).map((k) => (
               <button
                 key={k}
                 type="button"
+                aria-pressed={recycle === k}
                 onClick={() => {
                   sfx.tick();
                   setRecycle(k);
                 }}
-                className={`rounded-full border px-3 py-1 text-[0.72rem] transition ${
-                  recycle === k ? 'border-ice/60 bg-ice/16 text-ice' : 'border-fg/12 text-fg/70 hover:text-fg'
-                }`}
+                className={chip(recycle === k)}
               >
-                {CGE_RECYCLE[k].label}
+                {RECYCLE[k].label}
               </button>
             ))}
           </div>
 
-          <div className="mt-3 space-y-2.5 rounded-xl border border-fg/12 bg-[#080e1a]/90 p-3.5">
-            {[
-              { name: '能源开采与高排放部门', val: Math.round(cg.energy * scale) },
-              { name: '中间制造与装备部门', val: Math.round(cg.mfg * scale) },
-              { name: '服务业与低碳消费部门', val: Math.round(cg.service * scale) },
-            ].map((row) => {
-              const pos = row.val >= 0;
-              const w = Math.min(100, Math.abs(row.val) * 2.1);
-              return (
-                <div key={row.name} className="grid grid-cols-[10rem_minmax(0,1fr)_3.2rem] items-center gap-3 text-[0.74rem]">
-                  <span className="truncate text-fg/80">{row.name}</span>
-                  <div className="h-2 overflow-hidden rounded-full bg-fg/10">
-                    <motion.div
-                      animate={{ width: `${w}%` }}
-                      transition={{ type: 'spring', stiffness: 200, damping: 24 }}
-                      className={`h-full rounded-full ${pos ? 'bg-ice' : 'bg-proof/85'}`}
-                    />
-                  </div>
-                  <span className={`mono text-right ${pos ? 'text-ice' : 'text-proof'}`}>
-                    {pos ? '+' : ''}
-                    {row.val}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="mt-3 rounded-xl border border-fg/12 bg-[#080e1a]/90 p-4 text-[0.84rem]">
+            <p className="text-[0.76rem] text-fg/62">价格这条线</p>
+            <Chain items={['税率调整', '能源价格', '各部门成本', '产出与要素需求']} tone="ice" id="price" />
+            <p className="mt-4 text-[0.76rem] text-fg/62">收入这条线</p>
+            <Chain items={['税率调整', '政府收入', ...RECYCLE[recycle].path]} tone="lamp" id={recycle} />
+            <p className="mt-4 border-t border-fg/10 pt-3 text-fg/80">两条线在下一期的资本与价格里汇合，再开始新一轮调整。逐年推进，就是“递归动态”。</p>
           </div>
-          <p className="mt-2.5 text-[0.75rem] leading-[1.6] text-fg/78">{cg.note}</p>
+          <p className="mt-2.5 text-[0.82rem] leading-[1.65] text-fg/84">
+            42 个部门通过投入产出互相牵动，所以要放在同一个系统里算。参数取值会影响结论，因此最后都要做敏感性分析。
+          </p>
         </div>
       )}
     </div>
@@ -270,13 +236,10 @@ export default function ResearchLab({ wide = false }: { wide?: boolean }) {
 
   if (wide) {
     return (
-      <div className="tech-grid relative grid lg:grid-cols-[minmax(0,0.84fr)_minmax(0,1.16fr)]" data-no-drag>
+      <div className="tech-grid relative grid grid-cols-1 lg:grid-cols-[minmax(0,0.84fr)_minmax(0,1.16fr)]" data-no-drag>
         {/* Left synchronized 3-topic thesis selector */}
         <div className="flex flex-col border-b border-ice/14 bg-[#0a1222]/84 p-4 lg:border-b-0 lg:border-r">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="t-meta text-[0.65rem] text-ice">03 UNDER-REVIEW SSCI TOPICS</span>
-            <span className="mono text-[0.62rem] text-lamp">SCHEMATIC ONLY</span>
-          </div>
+          <p className="mb-3 text-[0.84rem] text-fg/84">三篇在审论文的议题，点选看方法</p>
           <div role="tablist" aria-label="切换研究议题" className="flex flex-1 flex-col justify-between gap-2">
             {research.topics.map((t, i) => {
               const on = tab === i;
@@ -301,14 +264,14 @@ export default function ResearchLab({ wide = false }: { wide?: boolean }) {
                       <span className="t-num text-[1.1rem] text-lamp">0{i + 1}</span>
                       <span className="text-[0.76rem] tracking-[0.12em] text-ice">{t.area}</span>
                     </span>
-                    <span className="mono text-[0.62rem] text-dim">{TABS[i].label}</span>
+                    <span className="text-[0.74rem] text-fg/62">{TABS[i].label}</span>
                   </div>
                   <p className="mt-1 font-serif text-[0.95rem] text-white">{t.question}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {t.methods.slice(0, on ? 5 : 3).map((m) => (
                       <span
                         key={m}
-                        className={`mono rounded px-1.5 py-0.5 text-[0.6rem] ${
+                        className={`rounded px-1.5 py-0.5 text-[0.7rem] ${
                           on ? 'border border-ice/28 bg-ice/10 text-ice/95' : 'bg-fg/6 text-fg/55'
                         }`}
                       >
@@ -349,21 +312,50 @@ export default function ResearchLab({ wide = false }: { wide?: boolean }) {
               >
                 {on && (
                   <motion.span
-                    layoutId="research-lab-tab"
+                    layoutId={pillId}
                     className="absolute inset-0 rounded-full bg-ice"
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                   />
                 )}
                 <span className="relative z-10">
-                  {t.code} · {t.label}
+                  {t.label}
                 </span>
               </button>
             );
           })}
         </div>
-        <span className="mono text-[0.62rem] text-lamp/85">SCHEMATIC · 非未发表结果</span>
       </div>
       {visualizer}
     </div>
+  );
+}
+
+function Chain({ items, tone, id }: { items: readonly string[]; tone: 'ice' | 'lamp'; id: string }) {
+  const line = tone === 'ice' ? 'bg-ice' : 'bg-lamp';
+  const box = tone === 'ice' ? 'border-ice/35 bg-ice/[0.06]' : 'border-lamp/40 bg-lamp/[0.06]';
+  return (
+    <ol className="mt-1.5 flex flex-col sm:flex-row sm:items-center">
+      {items.map((t, i) => (
+        <li key={`${id}-${t}`} className="flex flex-col sm:flex-1 sm:flex-row sm:items-center">
+          {i > 0 && (
+            <motion.span
+              aria-hidden="true"
+              className={`ml-6 h-3 w-px shrink-0 origin-top sm:ml-0 sm:h-px sm:w-4 sm:origin-left ${line}`}
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.25, delay: i * 0.14 }}
+            />
+          )}
+          <motion.span
+            className={`flex-1 rounded-lg border px-2.5 py-2 text-white sm:text-center ${box}`}
+            initial={{ opacity: 0.25 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.3, delay: i * 0.14 }}
+          >
+            {t}
+          </motion.span>
+        </li>
+      ))}
+    </ol>
   );
 }

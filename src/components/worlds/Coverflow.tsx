@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useId, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { sfx } from '../../lib/sfx';
@@ -10,6 +10,7 @@ const FILTERS = ['全部精选', '钨产业链', '钼产业链'] as const;
 // 3D coverflow suspended over the desert horizon with deck filters, optical dark bezel,
 // SFX feedback, and fullscreen reader equipped with a 2.4x optical magnifying lens.
 export default function Coverflow({ slides, active }: { slides: Slide[]; active: boolean }) {
+  const pillId = useId(); // one per copy: two copies sharing a layoutId would hide each other's pill
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('全部精选');
   const [i, setI] = useState(0);
   const [hover, setHover] = useState(false);
@@ -97,7 +98,7 @@ export default function Coverflow({ slides, active }: { slides: Slide[]; active:
               >
                 {on && (
                   <motion.span
-                    layoutId="coverflow-deck-pill"
+                    layoutId={pillId}
                     className="absolute inset-0 rounded-full bg-lamp"
                     transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                   />
@@ -114,7 +115,7 @@ export default function Coverflow({ slides, active }: { slides: Slide[]; active:
 
       {/* 3D Perspective Stage */}
       <div
-        className="relative h-[clamp(220px,33vh,360px)] touch-pan-y select-none [perspective:1400px]"
+        className="relative h-[clamp(250px,33vh,360px)] touch-pan-y select-none [perspective:1400px]"
         onPointerDown={(e) => {
           drag.current = { x: e.clientX, moved: false };
         }}

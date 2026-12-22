@@ -5,8 +5,8 @@ import DepthScene from '../../components/DepthScene';
 import GlassBridge from '../../components/worlds/GlassBridge';
 import TraceDemo from '../../components/worlds/TraceDemo';
 import { InsightCashRiver, PeerTraceCompareChart } from '../../components/worlds/DataVisuals';
-import { SeaGateSimulator } from '../../components/worlds/Primitives';
-import { works, cases, decks } from '../../data/site';
+import { PipelineFlow, SeaGateSimulator } from '../../components/worlds/Primitives';
+import { works, cases, decks, steps } from '../../data/site';
 
 export function getStaticPaths() {
   const slug: Record<string, string> = { peertrace: 'peertrace', insightflow: 'insightflow', industry: 'industry-research', sea: 'sea-scout' };
@@ -25,12 +25,12 @@ const clips = [
 const nextHref = next.links[0].href;
 const isCnTitle = id === 'industry';
 ---
-<Base title={`${work.name}｜赵林涛`} description={work.line}>
+<Base hero={work.scene} title={`${work.name}｜赵林涛`} description={work.line}>
   <section class="relative flex min-h-[74vh] items-end overflow-hidden bg-void text-fg">
     <DepthScene client:load day={`/media/scene/${work.scene}-hd.webp`} depth={`/media/scene/${work.scene}-depth.webp`} aspect={2560 / 1441} focus={[0.5, 0.5]} clouds intro />
     <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(9_14_24/0.4)_0%,rgb(9_14_24/0.68)_55%,#090e18_100%)]"></div>
     <div class="shell relative pb-14 pt-32">
-      <a href={`/index.html#${id}`} class="ruled text-[0.86rem] text-fg/78 hover:text-ice">← 返回空间地图 · {work.name}</a>
+      <a href={`/index.html#${id}`} class="ruled text-[0.86rem] text-fg/78 hover:text-ice">← 返回地图：{work.name}</a>
       <p class="t-meta mt-7 text-ice">{work.kind}</p>
       <h1 class={`${isCnTitle ? 't-cn-display text-[clamp(2.4rem,4.8vw,4.5rem)]' : 't-display text-[clamp(2.8rem,5.2vw,5rem)]'} metal-text mt-2`}>{work.name}</h1>
       <p class="t-lead mt-4 max-w-[32em] text-[clamp(1.1rem,1.6vw,1.38rem)] text-fg/92">{work.line}</p>
@@ -49,14 +49,14 @@ const isCnTitle = id === 'industry';
   <section class="bg-void py-16">
     <div class="shell space-y-8">
       <p class="t-lead max-w-[38em] text-[clamp(1.15rem,1.7vw,1.42rem)] text-fg/95">{c.lead}</p>
-      <ol class="grid gap-4 md:grid-cols-3">
+      <ol class="grid grid-cols-1 gap-4 md:grid-cols-3">
         {[
           ['01 · PROBLEM', '问题', work.question],
           ['02 · APPROACH', '做法', work.did],
           ['03 · EVIDENCE', '结果', work.result],
         ].map(([code, label, text]) => (
           <li class="bento-card glow-edge p-6">
-            <span class="t-meta text-[0.65rem] text-ice">{code}</span>
+            <span class="t-meta text-ice">{code}</span>
             <p class="mt-1 font-serif text-[1.08rem] text-lamp">{label}</p>
             <p class="t-body mt-3 text-[0.92rem] text-fg/82">{text}</p>
           </li>
@@ -65,11 +65,20 @@ const isCnTitle = id === 'industry';
     </div>
   </section>
 
+  {steps[id] && (
+    <section class="bg-void pb-16">
+      <div class="shell">
+        <h2 class="t-cn-display mb-6 text-[clamp(1.5rem,2.3vw,2.1rem)] text-white">{id === 'industry' ? '四步看清一条产业链' : '它是怎么工作的'}</h2>
+        <PipelineFlow client:visible steps={steps[id]} />
+      </div>
+    </section>
+  )}
+
   {id === 'peertrace' && (
     <section class="border-t border-fg/8 bg-deep py-14">
       <div class="shell space-y-8">
         <div>
-          <p class="t-meta mb-4 text-ice">LIVE AUDIT SANDBOX · 实时核对台</p>
+          <p class="t-meta mb-4 text-ice">试一试：点一个数字，看它在年报哪一行</p>
           <div class="glass-screen border-beam p-6">
             <TraceDemo client:visible active={true} />
           </div>
@@ -82,7 +91,7 @@ const isCnTitle = id === 'industry';
   {id === 'sea' && (
     <section class="border-t border-fg/8 bg-deep py-14">
       <div class="shell max-w-[54rem]">
-        <p class="t-meta mb-4 text-ice">INTERACTIVE STAGE GATE SIMULATOR</p>
+        <p class="t-meta mb-4 text-ice">试一试：三道闸门怎样拦下一个候选品</p>
         <div class="glass-screen border-beam overflow-hidden">
           <SeaGateSimulator client:visible active={true} />
         </div>
@@ -98,8 +107,7 @@ const isCnTitle = id === 'industry';
     <section class="border-y border-fg/8 bg-deep py-16 text-white" aria-label="产品演示与沙盘">
       <div class="shell space-y-14">
         <div>
-          <p class="t-meta text-ice">INTERACTIVE CASH RIVER &amp; PROFIT SANDBOX</p>
-          <h2 class="t-cn-display mt-2 text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">资金河下钻与利润桥沙盘</h2>
+          <h2 class="t-cn-display text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">资金河与利润沙盘</h2>
           <div class="mt-6 space-y-6">
             <InsightCashRiver client:visible />
             <div class="max-w-[48rem]">
@@ -108,10 +116,9 @@ const isCnTitle = id === 'industry';
           </div>
         </div>
         <div>
-          <p class="t-meta text-ice">PRODUCT CAPTURES</p>
-          <h2 class="t-cn-display mt-2 text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">七段产品录屏</h2>
+          <h2 class="t-cn-display text-[clamp(1.7rem,2.8vw,2.5rem)] text-white">七段产品录屏</h2>
           <p class="mt-2.5 max-w-[34em] text-[0.92rem] text-fg/68">录自本地运行的应用，使用可复现的模拟数据。鼠标移上去播放。</p>
-          <div class="mt-8 grid gap-6 md:grid-cols-2">
+          <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
             {clips.map(([k, label], idx) => (
               <figure>
                 <div class="frame" data-cursor="悬停播放">
@@ -126,7 +133,7 @@ const isCnTitle = id === 'industry';
     </section>
   ) : (
     <section class="border-y border-fg/8 bg-deep py-16" aria-label="软件画面">
-      <div class="shell grid gap-8 md:grid-cols-2">
+      <div class="shell grid grid-cols-1 gap-8 md:grid-cols-2">
         {work.media.map((m, idx) => (
           <figure class={idx === 0 ? 'md:col-span-2' : ''}>
             <div class="frame">
@@ -148,7 +155,7 @@ const isCnTitle = id === 'industry';
           <div class="mt-5">
             {s.body && <p class="t-body max-w-[44em] text-[0.95rem] text-fg/82">{s.body}</p>}
             {s.list && (
-              <dl class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <dl class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 {s.list.map((li) => (
                   <div class="bento-card glow-edge p-5">
                     <dt class="flex items-center gap-2 font-serif text-[1.02rem] text-white"><span class="h-1.5 w-1.5 rounded-full bg-ice" />{li.term}</dt>
@@ -168,7 +175,7 @@ const isCnTitle = id === 'industry';
     <img src={`/media/scene/${next.scene}-hd.webp`} alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-42 transition-transform duration-[1.5s] ease-[var(--ease-out-quart)] group-hover:scale-105" />
     <div class="absolute inset-0 bg-[linear-gradient(90deg,rgb(9_14_24/0.86),rgb(9_14_24/0.46))]"></div>
     <div class="shell relative py-20">
-      <p class="t-meta text-ice">NEXT CASE</p>
+      <p class="t-meta text-ice">下一个作品</p>
       <p class={`${next.id === 'industry' ? 't-cn-display text-[clamp(2.1rem,4vw,3.6rem)]' : 't-display text-[clamp(2.4rem,4.4vw,4rem)]'} metal-text mt-2`}>{next.name}</p>
       <p class="t-lead mt-2.5 max-w-[30em] text-[1.02rem] text-fg/84">{next.line}</p>
     </div>

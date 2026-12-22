@@ -140,6 +140,68 @@ export const sfx = {
     });
   },
 
+  // A knuckle on rock: the lower the stratum, the deeper the note (0 = foot of the cliff, 1 = rim)
+  knock(height = 0.5) {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime,
+      base = 70 * Math.pow(3.6, height);
+    [1, 2.76, 5.4].forEach((m, i) => {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base * m * 1.25, now);
+      osc.frequency.exponentialRampToValueAtTime(base * m, now + 0.03);
+      gain.gain.setValueAtTime(0.09 / (1 + i * 2.2), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34 / (1 + i));
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.36);
+    });
+  },
+
+  // Air over sand or water: brushing the dune, cutting a stream, a crate in flight (pitch 0…1)
+  sweep(pitch = 0.5, length = 0.14) {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime,
+      len = Math.floor(c.sampleRate * length),
+      buf = c.createBuffer(1, len, c.sampleRate),
+      data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    const src = c.createBufferSource(),
+      filter = c.createBiquadFilter(),
+      gain = c.createGain();
+    src.buffer = buf;
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(0.9, now);
+    filter.frequency.setValueAtTime(700 + 2600 * pitch, now);
+    gain.gain.setValueAtTime(0.05, now);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    src.start(now);
+  },
+
+  // A rubber stamp, or a crate against stone
+  thud() {
+    const c = getCtx();
+    if (!c) return;
+    const now = c.currentTime,
+      osc = c.createOscillator(),
+      gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(170, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  },
+
   // Spatial harmonic swell for 3D Mission Control Overview toggle
   portal() {
     const c = getCtx();
