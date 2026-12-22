@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { motion } from 'motion/react';
 import Lenis from 'lenis';
 import { Stage, type Scene } from './stage';
-import { Still } from './Still';
+import { Still, liteOf } from './Still';
 import { afterPaint } from '../../lib/gl';
 import { HomeWorld } from './content';
 import { InsightStory } from './InsightStory';
@@ -212,6 +212,20 @@ export default function Worlds() {
     // Text and the still picture come first; the moving scene fades in over them.
     afterPaint().then(() => {
       if (gone) return;
+      // the light photographs go first: about 150 KB, and every station has a landscape to show
+      const near = WORLDS.map((w, i) => [Math.abs(i - first), w.scene.id] as const).sort((x, y) => x[0] - y[0]);
+      for (const [, id] of near) if (id !== 'studio') Object.assign(new Image(), { fetchPriority: 'high', src: liteOf(id) });
+      // once the first screen has its fonts, lay out the other stations one at a time, which fetches theirs
+      document.fonts.ready.then(() => {
+        const rest = layers.current.filter((el) => el && el.style.contentVisibility === 'hidden');
+        const next = () => {
+          const el = rest.shift();
+          if (gone || !el) return;
+          el.style.contentVisibility = 'visible';
+          setTimeout(next, 120);
+        };
+        setTimeout(next, 400);
+      });
       try {
         stage = new Stage(canvas.current!, WORLDS.map((w) => w.scene), first);
         stage.onLoad = (i) => setLoaded((l) => ({ ...l, [i]: true }));
@@ -316,6 +330,7 @@ export default function Worlds() {
           return;
         }
         el.style.visibility = 'visible';
+        el.style.contentVisibility = 'visible';
         const mag = Math.abs(o);
         el.style.transform = `translate3d(${o * 24}vw, 0, 0) scale(${1 - mag * 0.035})`;
         el.style.opacity = String(Math.max(0, 1 - mag * 2.15));
@@ -605,7 +620,7 @@ export default function Worlds() {
         aria-hidden="true"
         className={`absolute inset-0 h-full w-full ${ready ? 'opacity-100' : 'opacity-0'}`}
       />
-      <Still key={cur} scene={WORLDS[cur].scene} on={!webgl || !ready || !loaded[cur]} late={ready} />
+      <Still key={cur} scene={WORLDS[cur].scene} on={!webgl || !ready || !loaded[cur]} late={ready} full={!webgl} />
 
       <div ref={shade} className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(9_14_24/0.76)_0%,rgb(9_14_24/0.32)_44%,rgb(9_14_24/0.08)_72%),linear-gradient(0deg,rgb(9_14_24/0.74)_0%,transparent_36%),linear-gradient(180deg,rgb(9_14_24/0.46)_0%,transparent_18%)]" />
       <div ref={veil} className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(9_14_24/0.94),rgb(9_14_24/0.68))] opacity-0" />
@@ -629,7 +644,8 @@ export default function Worlds() {
               layers.current[i] = el;
             }}
             className="world absolute inset-0 will-change-transform"
-            style={{ visibility: i === cur ? 'visible' : 'hidden' }}
+            // the browser leaves a hidden station's layout and fonts alone until the first screen has its own
+            style={{ visibility: i === cur ? 'visible' : 'hidden', contentVisibility: i === HOME ? 'visible' : 'hidden' }}
             aria-hidden={i !== cur}
           >
             <div

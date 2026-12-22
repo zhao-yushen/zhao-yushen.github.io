@@ -9,7 +9,12 @@ const FILTERS = ['全部精选', '钨产业链', '钼产业链'] as const;
 
 // 3D coverflow suspended over the desert horizon with deck filters, optical dark bezel,
 // SFX feedback, and fullscreen reader equipped with a 2.4x optical magnifying lens.
-export default function Coverflow({ slides, active }: { slides: Slide[]; active: boolean }) {
+export default function Coverflow({ slides, active, near = active }: { slides: Slide[]; active: boolean; near?: boolean }) {
+  // the pages are 1.5 MB together: fetch them when someone comes close, not with the first screen
+  const [wanted, setWanted] = useState(near);
+  useEffect(() => {
+    if (near) setWanted(true);
+  }, [near]);
   const pillId = useId(); // one per copy: two copies sharing a layoutId would hide each other's pill
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('全部精选');
   const [i, setI] = useState(0);
@@ -178,7 +183,7 @@ export default function Coverflow({ slides, active }: { slides: Slide[]; active:
               transition={{ type: 'spring', stiffness: 155, damping: 23 }}
             >
               <img
-                src={s.src}
+                src={wanted ? s.src : undefined}
                 alt={s.title}
                 draggable={false}
                 loading="lazy"

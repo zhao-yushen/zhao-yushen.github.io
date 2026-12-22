@@ -211,7 +211,7 @@ export function InsightConsole({ active, recordingsOnly = false }: { active: boo
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="none"
             aria-label={`InsightFlow ${cur.label}演示`}
             className="aspect-video w-full"
           />

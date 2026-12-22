@@ -181,7 +181,7 @@ export function IndustryStory({ active }: WorldProps) {
           </div>
         </div>
         <div className="st-flow pointer-events-auto" data-no-drag>
-          <Coverflow slides={slides} active={active && s.shot === 4} />
+          <Coverflow slides={slides} active={active && s.shot === 4} near={active && s.shot > 1} />
         </div>
       </section>
 

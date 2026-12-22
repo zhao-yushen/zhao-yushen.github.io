@@ -1,9 +1,12 @@
 // Chinese webfonts ship as hundreds of small slices, each with its own @font-face rule. All of those rules sit in the
 // render-blocking stylesheet even though a page only ever needs the slices whose characters appear on this site.
-// After the build, drop the rules (and files) for slices that no page or script can use.
+// After the build, drop the rules (and files) for slices that no page or script can use, and cut the remaining slices down
+// to the characters that do appear. A character typed into a search box that the site itself never uses falls back to the
+// visitor's own font.
 import { readdir, readFile, writeFile, unlink, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import subsetFont from 'subset-font';
 
 async function walk(dir) {
   const out = [];
@@ -66,6 +69,15 @@ export default function pruneFonts() {
           bytes += (await stat(f)).size;
           await unlink(f);
         }
+        const text = String.fromCodePoint(...codes);
+        let whole = 0, cut = 0;
+        await Promise.all(files.filter((x) => /_astro[\\/].*\.woff2$/.test(x) && kept.has(path.basename(x))).map(async (f) => {
+          const font = await readFile(f), small = await subsetFont(font, text, { targetFormat: 'woff2' });
+          whole += font.length;
+          cut += Math.min(font.length, small.length);
+          if (small.length < font.length) await writeFile(f, small);
+        }));
+        logger.info(`fonts cut to the ${codes.length} characters in use: ${(whole / 1048576).toFixed(1)} MB -> ${(cut / 1048576).toFixed(1)} MB`);
         logger.info(`stylesheet ${(before / 1024) | 0} KB -> ${(after / 1024) | 0} KB, ${dropped} unused font slices removed (${(bytes / 1048576).toFixed(1)} MB)`);
       },
     },

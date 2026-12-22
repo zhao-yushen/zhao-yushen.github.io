@@ -283,6 +283,7 @@ export class Stage {
   onLoad?: (i: number) => void;
   private asked: (Promise<void> | undefined)[] = [];
   private gone = false;
+  private dusk?: () => void;
 
   constructor(private canvas: HTMLCanvasElement, private scenes: Scene[], first = 0, private aspect = 2560 / 1441) {
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -304,7 +305,8 @@ export class Stage {
     // Whoever goes to a station earlier than that asks for it with need().
     this.ready = this.need(order[0]).then(() => {
       this.build(BASE_GLSL + WIPE_GLSL).then((p) => { this.wipe = p; }).catch(() => {});
-      order.slice(1).reduce((p, i) => p.then(idle).then(() => this.need(i)).catch(() => {}), Promise.resolve() as Promise<void>);
+      // the others wait for the fonts of the first screen, so that nothing holds up what the visitor is looking at
+      order.slice(1).reduce((p, i) => p.then(idle).then(() => this.need(i)).catch(() => {}), document.fonts.ready.then(() => {})).then(() => this.dusk?.());
     });
   }
 
@@ -366,7 +368,7 @@ export class Stage {
         return fetched(src, n + 1);
       }
     };
-    const [a, b, d, p] = await Promise.all([s.day, s.night, s.depth, s.parallax].map((x) => (x ? fetched(x) : null)));
+    const [a, d, p] = await Promise.all([s.day, s.depth, s.parallax].map((x) => (x ? fetched(x) : null)));
     if (this.gone) return;
     const gl = this.gl;
     const make = (im: TexImageSource) => {
@@ -381,7 +383,10 @@ export class Stage {
       return t;
     };
     const color = make(a!), depth = make(d!);
-    this.tex[i] = { color, color2: b ? make(b) : color, depth, soft: p ? make(p) : depth };
+    const tex = { color, color2: color, depth, soft: p ? make(p) : depth };
+    this.tex[i] = tex;
+    // night only shows further down the page: it is fetched last, or when someone scrolls there
+    if (s.night) this.dusk = () => { this.dusk = undefined; fetched(s.night!).then((b) => { if (!this.gone) tex.color2 = make(b); }).catch(() => {}); };
   }
 
   private bind(unit: number, t: WebGLTexture) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); }
@@ -405,6 +410,7 @@ export class Stage {
     if (measure) this.govern(); else this.last = performance.now();
     const pick = (i: number) => { for (let d = 0; d < this.tex.length; d++) for (const k of [i - d, i + d]) if (this.isLoaded(k)) return k; return -1; };
     const a = pick(f.a), b = pick(f.b);
+    if (f.nightA > 0 || f.nightB > 0) this.dusk?.();
     if (a < 0) return;
     const gl = this.gl, m = this.mouse, W = this.canvas.width, H = this.canvas.height;
     m.sx += (m.x - m.sx) * 0.05; m.sy += (m.y - m.sy) * 0.05;

@@ -25,6 +25,9 @@ export async function buildProgram(gl: WebGLRenderingContext, vert: string, frag
 /** Decodes away from the main thread; falls back to a normal image where that is not supported. */
 export async function loadBitmap(src: string): Promise<TexImageSource> {
   try {
+    // if the page is already fetching this picture for an <img>, let it finish: the second request then comes from the cache
+    const same = [...document.images].find((im) => im.getAttribute('src') === src && !im.complete);
+    if (same) await new Promise((ok) => ['load', 'error'].forEach((type) => same.addEventListener(type, ok, { once: true })));
     const res = await fetch(src);
     if (!res.ok) throw new Error(String(res.status));
     return await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
